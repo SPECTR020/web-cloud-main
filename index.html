@@ -16,7 +16,6 @@
       align-items: center;
       min-height: 100vh;
     }
-    /* Si intentan imprimir o guardar la web como PDF, sale todo en negro */
     @media print {
       body { display: none !important; }
     }
@@ -107,14 +106,40 @@
       text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
       transition: top 2s ease, left 2s ease;
     }
-    /* Apagado instantáneo sin transición para que la captura salga negra */
-    .blackout {
-      filter: brightness(0) !important;
-      opacity: 0 !important;
+    /* Pantalla de aviso que tapa todo al detectar captura o cambio de ventana */
+    #caught-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #09090b;
+      z-index: 9999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    #caught-overlay h1 {
+      color: #ef4444;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      margin: 0 0 12px 0;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    #caught-overlay p {
+      color: #d4d4d8;
+      font-size: 1.15rem;
+      margin: 0;
     }
   </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
+
+  <!-- PANTALLA DE BLOQUEO POR INTENTO DE CAPTURA / GRABACIÓN -->
+  <div id="caught-overlay">
+    <h1>¿Qué coño haces, compi?</h1>
+    <p id="caught-countdown">Cerrando sesión en 5 segundos...</p>
+  </div>
 
   <!-- CAJA DE LOGIN -->
   <div class="card" id="login-box">
@@ -148,34 +173,63 @@
     let timerInterval = null;
     let wmInterval = null;
     let firstPingTimeout = null;
-    let isBlackout = false;
+    let isCaught = false;
     let wmTop = 20;
     let wmLeft = 20;
     let isLoggingIn = false;
 
-    // Función que apaga la pantalla al instante si detecta intento de captura
-    function triggerAntiCaptureBlackout(durationMs = 3000) {
-      const wrapper = document.getElementById("video-container");
-      if (!wrapper) return;
-      const vid = wrapper.querySelector("video");
-      wrapper.classList.add("blackout");
-      isBlackout = true;
-      if (vid) vid.pause();
+    // Salta el aviso y cierra la sesión a los 5 segundos
+    function triggerCaughtPenalty() {
+      if (!currentUser || !currentToken || isCaught) return;
+      isCaught = true;
 
-      // Intentar vaciar el portapapeles por si capturó algo
+      // Pausar y destruir el reproductor al instante para que la captura no pille el vídeo
+      const container = document.getElementById("video-container");
+      if (container) {
+        const vid = container.querySelector("video");
+        if (vid) vid.pause();
+        container.innerHTML = "";
+      }
+
+      // Mostrar pantalla completa con el mensaje
+      const overlay = document.getElementById("caught-overlay");
+      const countText = document.getElementById("caught-countdown");
+      overlay.style.display = "flex";
+
+      // Vaciar portapapeles por si capturó algo
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText("").catch(() => {});
       }
 
-      setTimeout(() => {
-        if (!document.hidden && document.hasFocus()) {
-          wrapper.classList.remove("blackout");
-          isBlackout = false;
+      // Enviar aviso al panel de admin y cerrar sesión en el servidor
+      const logoutPayload = JSON.stringify({
+        action: "logout",
+        username: currentUser,
+        token: currentToken
+      });
+      navigator.sendBeacon("/api", new Blob([logoutPayload], { type: "application/json" }));
+
+      let secondsLeft = 5;
+      countText.textContent = `Cerrando sesión en ${secondsLeft} segundos...`;
+
+      const penaltyTimer = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+          countText.textContent = `Cerrando sesión en ${secondsLeft} segundos...`;
+        } else {
+          clearInterval(penaltyTimer);
+          clearTimeout(firstPingTimeout);
+          clearInterval(timerInterval);
+          clearInterval(pingInterval);
+          clearInterval(wmInterval);
+          currentUser = "";
+          currentToken = "";
+          location.reload();
         }
-      }, durationMs);
+      }, 1000);
     }
 
-    // Bloquear atajos al pulsar (keydown)
+    // Detectar atajos de captura, recortes o inspección al pulsar
     document.addEventListener("keydown", function(e) {
       const key = e.key.toUpperCase();
       if (
@@ -186,15 +240,42 @@
         (e.ctrlKey && ["U", "S", "P"].includes(key))
       ) {
         e.preventDefault();
-        triggerAntiCaptureBlackout(3500);
+        triggerCaughtPenalty();
         return false;
       }
     });
 
-    // Bloquear PrintScreen también al soltar la tecla (keyup)
+    // Detectar PrintScreen al soltar la tecla
     document.addEventListener("keyup", function(e) {
       if (e.key === "PrintScreen") {
-        triggerAntiCaptureBlackout(3500);
+        triggerCaughtPenalty();
+      }
+    });
+
+    // Detectar cambio de pestaña, minimizar, abrir recortes o sacar centro de control para grabar
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        triggerCaughtPenalty();
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      // Pequeño margen de 150ms por si hizo clic dentro de un iframe de YouTube/Drive
+      setTimeout(() => {
+        if (!document.hasFocus()) {
+          triggerCaughtPenalty();
+        }
+      }, 150);
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (currentUser && currentToken) {
+        const payload = JSON.stringify({
+          action: "logout",
+          username: currentUser,
+          token: currentToken
+        });
+        navigator.sendBeacon("/api", new Blob([payload], { type: "application/json" }));
       }
     });
 
@@ -314,50 +395,6 @@
       }, 3500);
     }
 
-    // Apagar en negro al cambiar de pestaña o abrir herramienta de recortes
-    document.addEventListener("visibilitychange", () => {
-      const wrapper = document.getElementById("video-container");
-      if (!wrapper) return;
-      const vid = wrapper.querySelector("video");
-      if (document.hidden) {
-        wrapper.classList.add("blackout");
-        isBlackout = true;
-        if (vid) vid.pause();
-      } else {
-        wrapper.classList.remove("blackout");
-        isBlackout = false;
-      }
-    });
-
-    window.addEventListener("blur", () => {
-      const wrapper = document.getElementById("video-container");
-      const vid = wrapper ? wrapper.querySelector("video") : null;
-      if (wrapper) {
-        wrapper.classList.add("blackout");
-        isBlackout = true;
-        if (vid) vid.pause();
-      }
-    });
-
-    window.addEventListener("focus", () => {
-      const wrapper = document.getElementById("video-container");
-      if (wrapper) {
-        wrapper.classList.remove("blackout");
-        isBlackout = false;
-      }
-    });
-
-    window.addEventListener("pagehide", () => {
-      if (currentUser && currentToken) {
-        const payload = JSON.stringify({
-          action: "logout",
-          username: currentUser,
-          token: currentToken
-        });
-        navigator.sendBeacon("/api", new Blob([payload], { type: "application/json" }));
-      }
-    });
-
     function capturePageView() {
       try {
         const canvas = document.createElement("canvas");
@@ -378,13 +415,6 @@
         const vx = 16, vy = 46, vw = 448, vh = 224;
         ctx.fillStyle = "#000000";
         ctx.fillRect(vx, vy, vw, vh);
-
-        if (isBlackout) {
-          ctx.fillStyle = "#f87171";
-          ctx.font = "bold 14px sans-serif";
-          ctx.fillText("PANTALLA EN NEGRO (Intento de captura / sin foco)", vx + 45, vy + 115);
-          return canvas.toDataURL("image/jpeg", 0.5);
-        }
 
         const vid = document.querySelector("#video-container video");
         let drewFrame = false;
@@ -438,7 +468,7 @@
       const nowTime = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
       return {
-        state: isBlackout ? "Pantalla en negro (fuera de ventana)" : "Viendo pantalla activa",
+        state: isCaught ? "Expulsado por intento de captura" : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
@@ -447,7 +477,7 @@
     }
 
     async function sendHeartbeat() {
-      if (!currentUser || !currentToken) return;
+      if (!currentUser || !currentToken || isCaught) return;
       try {
         const res = await fetch("/api", {
           method: "POST",
@@ -472,6 +502,7 @@
       firstPingTimeout = setTimeout(sendHeartbeat, 4000);
 
       timerInterval = setInterval(() => {
+        if (isCaught) return;
         const left = expiresAt - Date.now();
         if (left <= 0) {
           kickUser("Tu tiempo de acceso ha caducado.");
