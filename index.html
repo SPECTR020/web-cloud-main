@@ -106,23 +106,22 @@
       text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
       transition: top 2s ease, left 2s ease;
     }
-    /* Apagado en negro instantáneo */
     .blackout {
       filter: brightness(0) !important;
       opacity: 0 !important;
+      visibility: hidden !important;
     }
-    /* Mensaje superpuesto sobre el fondo negro */
     #caught-message {
       display: none;
       position: fixed;
       inset: 0;
+      background: #000000;
       z-index: 9999;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
       padding: 20px;
-      pointer-events: none;
     }
     #caught-message h1 {
       color: #ef4444;
@@ -139,7 +138,7 @@
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
 
-  <!-- MENSAJE QUE APARECE AL PONERSE EN NEGRO -->
+  <!-- PANTALLA NEGRA CON AVISO -->
   <div id="caught-message">
     <h1>¿Qué coño haces, compi?</h1>
     <p id="caught-countdown">Cerrando sesión en 5 segundos...</p>
@@ -176,26 +175,35 @@
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
+    let focusWatchInterval = null;
     let firstPingTimeout = null;
     let isBlackout = false;
     let isClosingSession = false;
+    let protectionActive = false;
     let wmTop = 20;
     let wmLeft = 20;
     let isLoggingIn = false;
 
-    // Pone el vídeo en negro (como antes), muestra el texto y cierra sesión a los 5 segundos
     function triggerBlackoutAndKick() {
+      if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
+      isClosingSession = true;
+      isBlackout = true;
+
+      // 1. Cortar vídeo, audio e iframe en 0 milisegundos
       const wrapper = document.getElementById("video-container");
       if (wrapper) {
         wrapper.classList.add("blackout");
         const vid = wrapper.querySelector("video");
-        if (vid) vid.pause();
+        if (vid) {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+        }
+        wrapper.innerHTML = "";
       }
-      isBlackout = true;
+      document.getElementById("player-box").style.display = "none";
 
-      if (!currentUser || !currentToken || isClosingSession) return;
-      isClosingSession = true;
-
+      // 2. Mostrar fondo negro con el mensaje al instante
       const msgBox = document.getElementById("caught-message");
       const countText = document.getElementById("caught-countdown");
       msgBox.style.display = "flex";
@@ -204,7 +212,7 @@
         navigator.clipboard.writeText("").catch(() => {});
       }
 
-      // Avisar al servidor para liberar la sesión
+      // 3. Cerrar sesión en el servidor inmediatamente
       const logoutPayload = JSON.stringify({
         action: "logout",
         username: currentUser,
@@ -225,9 +233,9 @@
           clearInterval(timerInterval);
           clearInterval(pingInterval);
           clearInterval(wmInterval);
+          clearInterval(focusWatchInterval);
           currentUser = "";
           currentToken = "";
-          if (wrapper) wrapper.innerHTML = "";
           location.reload();
         }
       }, 1000);
@@ -235,6 +243,7 @@
 
     // Atajos de teclado (PrintScreen, F12, recortes, Mac, etc.)
     document.addEventListener("keydown", function(e) {
+      if (!protectionActive) return;
       const key = e.key.toUpperCase();
       if (
         e.key === "F12" ||
@@ -250,20 +259,25 @@
     });
 
     document.addEventListener("keyup", function(e) {
+      if (!protectionActive) return;
       if (e.key === "PrintScreen") {
         triggerBlackoutAndKick();
       }
     });
 
-    // Exactamente los mismos disparadores que tenías antes para ponerse en negro
     document.addEventListener("visibilitychange", () => {
+      if (!protectionActive) return;
       if (document.hidden) {
         triggerBlackoutAndKick();
       }
     });
 
+    // Corte instantáneo en 0 ms al perder foco (funciona aunque el vídeo sea un iframe)
     window.addEventListener("blur", () => {
-      triggerBlackoutAndKick();
+      if (!protectionActive) return;
+      if (!document.hasFocus()) {
+        triggerBlackoutAndKick();
+      }
     });
 
     window.addEventListener("pagehide", () => {
@@ -320,6 +334,17 @@
         await loadProtectedVideo(data.videoUrl);
         startWatermark(username);
         startChecks();
+
+        // Activar vigilancia a los 2,5 segundos de entrar
+        setTimeout(() => {
+          protectionActive = true;
+          // Vigilancia continua cada 200ms por si Windows abre la barra de grabación sin lanzar blur
+          focusWatchInterval = setInterval(() => {
+            if (protectionActive && !isClosingSession && (!document.hasFocus() || document.hidden)) {
+              triggerBlackoutAndKick();
+            }
+          }, 200);
+        }, 2500);
       } catch (e) {
         err.textContent = "Error de conexión con el servidor.";
         isLoggingIn = false;
@@ -526,6 +551,7 @@
       clearInterval(timerInterval);
       clearInterval(pingInterval);
       clearInterval(wmInterval);
+      clearInterval(focusWatchInterval);
       currentUser = "";
       currentToken = "";
       document.getElementById("video-container").innerHTML = "";
