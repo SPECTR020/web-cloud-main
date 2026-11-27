@@ -14,8 +14,23 @@ export async function onRequestPost(context) {
     const { action } = body;
     const ADMIN_PASS = env.ADMIN_PASSWORD || "admin1234";
 
+    // Obtener la IP real del visitante a través de Cloudflare
+    const clientIp =
+      request.headers.get("CF-Connecting-IP") ||
+      (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
+      "IP-Desconocida";
+
     // --- 1. CLIENTES ---
     if (action === "login") {
+      // Comprobar primero si la IP está baneada
+      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
+      if (banned) {
+        return Response.json(
+          { error: `Acceso denegado: tu IP (${clientIp}) ha sido bloqueada por intentos de captura.` },
+          { status: 403 }
+        );
+      }
+
       const { username, password, deviceId } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
 
@@ -42,6 +57,7 @@ export async function onRequestPost(context) {
       const token = crypto.randomUUID();
       user.activeToken = token;
       user.deviceId = deviceId || null;
+      user.lastIp = clientIp;
       user.lastPing = now;
       user.sessionStartedAt = now;
       user.screenInfo = {
@@ -53,14 +69,24 @@ export async function onRequestPost(context) {
       };
       await store.put(`user:${username}`, JSON.stringify(user));
 
+      // Leer cuántos avisos lleva esta IP para informar al cliente
+      const strikeData = (await store.get(`strikes:${clientIp}`, { type: "json" })) || { count: 0 };
+
       return Response.json({
         token,
         expiresAt: user.expiresAt,
-        videoUrl: config.videoUrl
+        videoUrl: config.videoUrl,
+        strikes: strikeData.count
       });
     }
 
     if (action === "heartbeat") {
+      // Si la IP fue baneada mientras veía el vídeo, expulsar al instante
+      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
+      if (banned) {
+        return Response.json({ valid: false, reason: "Tu IP ha sido bloqueada." }, { status: 403 });
+      }
+
       const { username, token, deviceId, screenInfo } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
 
@@ -74,12 +100,52 @@ export async function onRequestPost(context) {
       }
 
       user.activeToken = token;
+      user.lastIp = clientIp;
       user.lastPing = Date.now();
       if (screenInfo) {
         user.screenInfo = screenInfo;
       }
       await store.put(`user:${username}`, JSON.stringify(user));
       return Response.json({ valid: true });
+    }
+
+    // Registrar intento de captura (strike) y banear IP al llegar a 3
+    if (action === "strike") {
+      const { username, token } = body;
+
+      // Liberar sesión activa del usuario
+      if (username) {
+        const user = await store.get(`user:${username}`, { type: "json" });
+        if (user && (!token || user.activeToken === token)) {
+          user.activeToken = null;
+          user.lastPing = 0;
+          await store.put(`user:${username}`, JSON.stringify(user));
+        }
+      }
+
+      const strikeKey = `strikes:${clientIp}`;
+      const current = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
+      const newCount = current.count + 1;
+
+      if (newCount >= 3) {
+        await store.put(
+          `ban:${clientIp}`,
+          JSON.stringify({
+            ip: clientIp,
+            username: username || "Desconocido",
+            reason: "3 intentos de captura / salida de pantalla",
+            bannedAt: new Date().toLocaleString("es-ES")
+          })
+        );
+        await store.delete(strikeKey);
+        return Response.json({ banned: true, strikes: newCount, ip: clientIp });
+      } else {
+        await store.put(
+          strikeKey,
+          JSON.stringify({ count: newCount, lastUser: username || "Desconocido", updatedAt: Date.now() })
+        );
+        return Response.json({ banned: false, strikes: newCount, ip: clientIp });
+      }
     }
 
     if (action === "logout") {
@@ -100,15 +166,22 @@ export async function onRequestPost(context) {
 
     if (action === "admin_get") {
       const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
-      const listResult = await store.list({ prefix: "user:" });
+      const listUsers = await store.list({ prefix: "user:" });
       const users = [];
 
-      for (const item of listResult.keys) {
+      for (const item of listUsers.keys) {
         const u = await store.get(item.name, { type: "json" });
         if (u) users.push({ username: item.name.replace("user:", ""), ...u });
       }
 
-      return Response.json({ videoUrl: config.videoUrl, users });
+      const listBans = await store.list({ prefix: "ban:" });
+      const bans = [];
+      for (const item of listBans.keys) {
+        const b = await store.get(item.name, { type: "json" });
+        if (b) bans.push(b);
+      }
+
+      return Response.json({ videoUrl: config.videoUrl, users, bans });
     }
 
     if (action === "admin_set_video") {
@@ -123,6 +196,7 @@ export async function onRequestPost(context) {
         expiresAt: Date.now() + minutes * 60 * 1000,
         activeToken: null,
         deviceId: null,
+        lastIp: null,
         lastPing: 0,
         screenInfo: null
       }));
@@ -131,6 +205,12 @@ export async function onRequestPost(context) {
 
     if (action === "admin_delete_user") {
       await store.delete(`user:${body.username}`);
+      return Response.json({ ok: true });
+    }
+
+    if (action === "admin_unban_ip") {
+      await store.delete(`ban:${body.ip}`);
+      await store.delete(`strikes:${body.ip}`);
       return Response.json({ ok: true });
     }
 
