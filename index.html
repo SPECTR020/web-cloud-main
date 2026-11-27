@@ -5,79 +5,153 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Acceso Privado</title>
   <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-light: #1c1c22;
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+    }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0d0d0d;
-      color: #fff;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #181824 0%, var(--bg) 65%);
+      color: var(--text);
       display: flex;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      padding: 16px;
     }
     @media print {
       body { display: none !important; }
     }
     .card {
-      background: #18181b;
-      padding: 2rem;
-      border-radius: 12px;
+      background: rgba(18, 18, 22, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      padding: 2.2rem 2rem;
+      border-radius: 16px;
       width: 100%;
-      max-width: 380px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 400px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
       text-align: center;
     }
+    .lock-badge {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px auto;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 22px;
+    }
+    h2 { margin: 0 0 6px 0; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-bottom: 20px; }
     input {
       width: 100%;
-      padding: 12px;
-      margin: 8px 0;
-      border-radius: 8px;
-      border: 1px solid #333;
-      background: #27272a;
-      color: #fff;
+      padding: 13px 14px;
+      margin: 7px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+      color: var(--text);
       font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
       user-select: text;
       -webkit-user-select: text;
     }
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
     button {
       width: 100%;
-      padding: 12px;
-      margin-top: 10px;
+      padding: 13px;
+      margin-top: 14px;
       border: none;
-      border-radius: 8px;
-      background: #0284c7;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #1d4ed8);
       color: #fff;
       font-weight: 600;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
     }
-    button:hover { background: #0369a1; }
-    button:disabled { background: #475569; cursor: not-allowed; }
-    .error { color: #f87171; font-size: 14px; margin-top: 10px; }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.99); }
+    button:disabled { background: #3f3f46; cursor: not-allowed; opacity: 0.7; }
+    .error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      margin-top: 14px;
+      display: none;
+    }
+    .error:not(:empty) { display: block; }
+
     #player-box {
       display: none;
-      width: 95%;
-      max-width: 960px;
+      width: 100%;
+      max-width: 1000px;
       text-align: center;
     }
     .header-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      background: #18181b;
-      padding: 10px 16px;
-      border-radius: 8px;
+      margin-bottom: 14px;
+      background: rgba(18, 18, 22, 0.9);
+      border: 1px solid var(--border);
+      padding: 12px 18px;
+      border-radius: 12px;
       font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    .timer-pill {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #e4e4e7;
     }
     .video-wrapper {
       position: relative;
       width: 100%;
       background: #000;
-      border-radius: 10px;
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
     }
     video, iframe {
       width: 100%;
@@ -98,12 +172,12 @@
       position: absolute;
       top: 20%;
       left: 20%;
-      color: rgba(255, 255, 255, 0.35);
+      color: rgba(255, 255, 255, 0.38);
       font-size: 15px;
-      font-weight: bold;
+      font-weight: 700;
       pointer-events: none;
       z-index: 20;
-      text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.9);
       transition: top 2s ease, left 2s ease;
     }
     .blackout {
@@ -121,32 +195,42 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      padding: 20px;
+      padding: 24px;
     }
     #caught-message h1 {
-      color: #ef4444;
-      font-size: clamp(2rem, 5vw, 3.5rem);
+      color: var(--danger);
+      font-size: clamp(2rem, 5vw, 3.6rem);
       margin: 0 0 12px 0;
       text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
-    #caught-message p {
-      color: #d4d4d8;
-      font-size: 1.15rem;
+    #caught-strike-info {
+      color: #fbbf24;
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin: 0 0 10px 0;
+    }
+    #caught-countdown {
+      color: var(--muted);
+      font-size: 1rem;
       margin: 0;
     }
   </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
 
-  <!-- PANTALLA NEGRA CON AVISO -->
+  <!-- PANTALLA NEGRA CON AVISO Y CONTADOR DE STRIKES -->
   <div id="caught-message">
     <h1>¿Qué coño haces, compi?</h1>
+    <p id="caught-strike-info">Registrando infracción...</p>
     <p id="caught-countdown">Cerrando sesión en 5 segundos...</p>
   </div>
 
-  <!-- CAJA DE LOGIN (Con envío al pulsar Enter) -->
+  <!-- CAJA DE LOGIN -->
   <form class="card" id="login-box" onsubmit="event.preventDefault(); login();">
-    <h2>Acceso al Vídeo</h2>
+    <div class="lock-badge">🔒</div>
+    <h2>Acceso Privado</h2>
+    <p class="subtitle">Introduce tus credenciales asignadas para ver el contenido</p>
     <input type="text" id="username" placeholder="Usuario" autocomplete="off">
     <input type="password" id="password" placeholder="Contraseña">
     <button type="submit" id="btn-login">Entrar</button>
@@ -156,8 +240,8 @@
   <!-- CAJA DEL REPRODUCTOR PROTEGIDO -->
   <div id="player-box">
     <div class="header-bar">
-      <span>Sesión activa</span>
-      <span id="timer">Tiempo restante: --:--</span>
+      <span class="status-pill"><span class="dot-live"></span> Sesión protegida</span>
+      <span class="timer-pill" id="timer">--:--</span>
     </div>
     <div class="video-wrapper" id="video-container"></div>
   </div>
@@ -184,12 +268,12 @@
     let wmLeft = 20;
     let isLoggingIn = false;
 
-    function triggerBlackoutAndKick() {
+    async function triggerBlackoutAndKick() {
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
       isClosingSession = true;
       isBlackout = true;
 
-      // 1. Cortar vídeo, audio e iframe en 0 milisegundos
+      // 1. Destruir el vídeo y el sonido al instante (0 ms)
       const wrapper = document.getElementById("video-container");
       if (wrapper) {
         wrapper.classList.add("blackout");
@@ -203,8 +287,9 @@
       }
       document.getElementById("player-box").style.display = "none";
 
-      // 2. Mostrar fondo negro con el mensaje al instante
+      // 2. Mostrar pantalla negra con el mensaje
       const msgBox = document.getElementById("caught-message");
+      const strikeInfo = document.getElementById("caught-strike-info");
       const countText = document.getElementById("caught-countdown");
       msgBox.style.display = "flex";
 
@@ -212,13 +297,34 @@
         navigator.clipboard.writeText("").catch(() => {});
       }
 
-      // 3. Cerrar sesión en el servidor inmediatamente
-      const logoutPayload = JSON.stringify({
-        action: "logout",
-        username: currentUser,
-        token: currentToken
-      });
-      navigator.sendBeacon("/api", new Blob([logoutPayload], { type: "application/json" }));
+      // 3. Registrar strike en el servidor y comprobar si llega a 3 para banear la IP
+      const userToReport = currentUser;
+      const tokenToReport = currentToken;
+      currentUser = "";
+      currentToken = "";
+
+      fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          action: "strike",
+          username: userToReport,
+          token: tokenToReport
+        })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data.banned) {
+            strikeInfo.textContent = `Aviso 3 de 3: Tu IP (${data.ip}) ha sido BLOQUEADA permanentemente.`;
+            strikeInfo.style.color = "#ef4444";
+          } else {
+            strikeInfo.textContent = `Aviso ${data.strikes} de 3 — Al tercer intento se bloqueará tu IP.`;
+          }
+        })
+        .catch(() => {
+          strikeInfo.textContent = "Infracción registrada.";
+        });
 
       let secondsLeft = 5;
       countText.textContent = `Cerrando sesión en ${secondsLeft} segundos...`;
@@ -234,14 +340,11 @@
           clearInterval(pingInterval);
           clearInterval(wmInterval);
           clearInterval(focusWatchInterval);
-          currentUser = "";
-          currentToken = "";
           location.reload();
         }
       }, 1000);
     }
 
-    // Atajos de teclado (PrintScreen, F12, recortes, Mac, etc.)
     document.addEventListener("keydown", function(e) {
       if (!protectionActive) return;
       const key = e.key.toUpperCase();
@@ -272,7 +375,6 @@
       }
     });
 
-    // Corte instantáneo en 0 ms al perder foco (funciona aunque el vídeo sea un iframe)
     window.addEventListener("blur", () => {
       if (!protectionActive) return;
       if (!document.hasFocus()) {
@@ -281,7 +383,7 @@
     });
 
     window.addEventListener("pagehide", () => {
-      if (currentUser && currentToken) {
+      if (currentUser && currentToken && !isClosingSession) {
         const payload = JSON.stringify({
           action: "logout",
           username: currentUser,
@@ -306,7 +408,7 @@
 
       isLoggingIn = true;
       btn.disabled = true;
-      btn.textContent = "Entrando...";
+      btn.textContent = "Verificando acceso...";
 
       try {
         const res = await fetch("/api", {
@@ -335,10 +437,8 @@
         startWatermark(username);
         startChecks();
 
-        // Activar vigilancia a los 2,5 segundos de entrar
         setTimeout(() => {
           protectionActive = true;
-          // Vigilancia continua cada 200ms por si Windows abre la barra de grabación sin lanzar blur
           focusWatchInterval = setInterval(() => {
             if (protectionActive && !isClosingSession && (!document.hasFocus() || document.hidden)) {
               triggerBlackoutAndKick();
@@ -425,26 +525,19 @@
         canvas.height = 285;
         const ctx = canvas.getContext("2d");
 
-        ctx.fillStyle = "#0d0d0d";
+        ctx.fillStyle = "#09090b";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle = "#18181b";
         ctx.fillRect(16, 12, 448, 26);
         ctx.fillStyle = "#ffffff";
         ctx.font = "12px sans-serif";
-        ctx.fillText(`Usuario: ${currentUser} (Sesión activa)`, 24, 29);
-        ctx.fillText(document.getElementById("timer").textContent, 305, 29);
+        ctx.fillText(`Usuario: ${currentUser}`, 24, 29);
+        ctx.fillText(document.getElementById("timer").textContent, 330, 29);
 
         const vx = 16, vy = 46, vw = 448, vh = 224;
         ctx.fillStyle = "#000000";
         ctx.fillRect(vx, vy, vw, vh);
-
-        if (isBlackout) {
-          ctx.fillStyle = "#f87171";
-          ctx.font = "bold 14px sans-serif";
-          ctx.fillText("PANTALLA EN NEGRO (Intento de captura / sin foco)", vx + 45, vy + 115);
-          return canvas.toDataURL("image/jpeg", 0.5);
-        }
 
         const vid = document.querySelector("#video-container video");
         let drewFrame = false;
