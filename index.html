@@ -106,7 +106,6 @@
       text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
       transition: top 2s ease, left 2s ease;
     }
-    /* Pantalla de aviso que tapa todo al detectar captura o cambio de ventana */
     #caught-overlay {
       display: none;
       position: fixed;
@@ -178,30 +177,30 @@
     let wmLeft = 20;
     let isLoggingIn = false;
 
-    // Salta el aviso y cierra la sesión a los 5 segundos
     function triggerCaughtPenalty() {
       if (!currentUser || !currentToken || isCaught) return;
       isCaught = true;
 
-      // Pausar y destruir el reproductor al instante para que la captura no pille el vídeo
+      // Borra el vídeo al instante (0 ms) para que la captura no pille ningún fotograma
       const container = document.getElementById("video-container");
       if (container) {
         const vid = container.querySelector("video");
-        if (vid) vid.pause();
+        if (vid) {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+        }
         container.innerHTML = "";
       }
 
-      // Mostrar pantalla completa con el mensaje
       const overlay = document.getElementById("caught-overlay");
       const countText = document.getElementById("caught-countdown");
       overlay.style.display = "flex";
 
-      // Vaciar portapapeles por si capturó algo
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText("").catch(() => {});
       }
 
-      // Enviar aviso al panel de admin y cerrar sesión en el servidor
       const logoutPayload = JSON.stringify({
         action: "logout",
         username: currentUser,
@@ -229,14 +228,16 @@
       }, 1000);
     }
 
-    // Detectar atajos de captura, recortes o inspección al pulsar
+    // Bloqueo instantáneo al pulsar cualquier tecla sospechosa (Windows, PrintScreen, Shift, F12, Mac)
     document.addEventListener("keydown", function(e) {
       const key = e.key.toUpperCase();
       if (
         e.key === "F12" ||
         e.key === "PrintScreen" ||
-        (e.ctrlKey && e.shiftKey && ["I", "J", "C", "S"].includes(key)) ||
-        (e.metaKey && e.shiftKey && ["3", "4", "5", "S"].includes(key)) ||
+        e.key === "Meta" ||
+        e.key === "OS" ||
+        (e.ctrlKey && e.shiftKey) ||
+        (e.metaKey && e.shiftKey) ||
         (e.ctrlKey && ["U", "S", "P"].includes(key))
       ) {
         e.preventDefault();
@@ -245,27 +246,24 @@
       }
     });
 
-    // Detectar PrintScreen al soltar la tecla
     document.addEventListener("keyup", function(e) {
-      if (e.key === "PrintScreen") {
+      if (e.key === "PrintScreen" || e.key === "Meta" || e.key === "OS") {
         triggerCaughtPenalty();
       }
     });
 
-    // Detectar cambio de pestaña, minimizar, abrir recortes o sacar centro de control para grabar
+    // Bloqueo instantáneo (0 ms) al perder el foco (Herramienta de recortes, Alt+Tab, barra de grabación)
+    window.addEventListener("blur", () => {
+      // Si el usuario hizo clic dentro del iframe del propio vídeo no es captura; si sale de la ventana sí
+      const active = document.activeElement;
+      if (active && active.tagName === "IFRAME") return;
+      triggerCaughtPenalty();
+    });
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         triggerCaughtPenalty();
       }
-    });
-
-    window.addEventListener("blur", () => {
-      // Pequeño margen de 150ms por si hizo clic dentro de un iframe de YouTube/Drive
-      setTimeout(() => {
-        if (!document.hasFocus()) {
-          triggerCaughtPenalty();
-        }
-      }, 150);
     });
 
     window.addEventListener("pagehide", () => {
