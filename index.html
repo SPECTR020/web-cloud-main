@@ -16,6 +16,10 @@
       align-items: center;
       min-height: 100vh;
     }
+    /* Si intentan imprimir o guardar la web como PDF, sale todo en negro */
+    @media print {
+      body { display: none !important; }
+    }
     .card {
       background: #18181b;
       padding: 2rem;
@@ -75,7 +79,6 @@
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-      transition: filter 0.15s ease;
     }
     video, iframe {
       width: 100%;
@@ -104,8 +107,10 @@
       text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
       transition: top 2s ease, left 2s ease;
     }
+    /* Apagado instantáneo sin transición para que la captura salga negra */
     .blackout {
-      filter: brightness(0);
+      filter: brightness(0) !important;
+      opacity: 0 !important;
     }
   </style>
 </head>
@@ -136,18 +141,6 @@
       localStorage.setItem("vid_device_id", deviceId);
     }
 
-    document.addEventListener("keydown", function(e) {
-      if (
-        e.key === "F12" ||
-        e.key === "PrintScreen" ||
-        (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(e.key.toUpperCase())) ||
-        (e.ctrlKey && ["U", "S", "P"].includes(e.key.toUpperCase()))
-      ) {
-        e.preventDefault();
-        return false;
-      }
-    });
-
     let currentUser = "";
     let currentToken = "";
     let expiresAt = 0;
@@ -159,6 +152,51 @@
     let wmTop = 20;
     let wmLeft = 20;
     let isLoggingIn = false;
+
+    // Función que apaga la pantalla al instante si detecta intento de captura
+    function triggerAntiCaptureBlackout(durationMs = 3000) {
+      const wrapper = document.getElementById("video-container");
+      if (!wrapper) return;
+      const vid = wrapper.querySelector("video");
+      wrapper.classList.add("blackout");
+      isBlackout = true;
+      if (vid) vid.pause();
+
+      // Intentar vaciar el portapapeles por si capturó algo
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText("").catch(() => {});
+      }
+
+      setTimeout(() => {
+        if (!document.hidden && document.hasFocus()) {
+          wrapper.classList.remove("blackout");
+          isBlackout = false;
+        }
+      }, durationMs);
+    }
+
+    // Bloquear atajos al pulsar (keydown)
+    document.addEventListener("keydown", function(e) {
+      const key = e.key.toUpperCase();
+      if (
+        e.key === "F12" ||
+        e.key === "PrintScreen" ||
+        (e.ctrlKey && e.shiftKey && ["I", "J", "C", "S"].includes(key)) ||
+        (e.metaKey && e.shiftKey && ["3", "4", "5", "S"].includes(key)) ||
+        (e.ctrlKey && ["U", "S", "P"].includes(key))
+      ) {
+        e.preventDefault();
+        triggerAntiCaptureBlackout(3500);
+        return false;
+      }
+    });
+
+    // Bloquear PrintScreen también al soltar la tecla (keyup)
+    document.addEventListener("keyup", function(e) {
+      if (e.key === "PrintScreen") {
+        triggerAntiCaptureBlackout(3500);
+      }
+    });
 
     async function login() {
       if (isLoggingIn) return;
@@ -276,6 +314,7 @@
       }, 3500);
     }
 
+    // Apagar en negro al cambiar de pestaña o abrir herramienta de recortes
     document.addEventListener("visibilitychange", () => {
       const wrapper = document.getElementById("video-container");
       if (!wrapper) return;
@@ -292,9 +331,11 @@
 
     window.addEventListener("blur", () => {
       const wrapper = document.getElementById("video-container");
+      const vid = wrapper ? wrapper.querySelector("video") : null;
       if (wrapper) {
         wrapper.classList.add("blackout");
         isBlackout = true;
+        if (vid) vid.pause();
       }
     });
 
@@ -341,7 +382,7 @@
         if (isBlackout) {
           ctx.fillStyle = "#f87171";
           ctx.font = "bold 14px sans-serif";
-          ctx.fillText("PANTALLA EN NEGRO (Ventana oculta / sin foco)", vx + 65, vy + 115);
+          ctx.fillText("PANTALLA EN NEGRO (Intento de captura / sin foco)", vx + 45, vy + 115);
           return canvas.toDataURL("image/jpeg", 0.5);
         }
 
