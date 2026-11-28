@@ -11,7 +11,6 @@
       --surface-light: #1c1c22;
       --border: rgba(255, 255, 255, 0.08);
       --primary: #3b82f6;
-      --primary-hover: #2563eb;
       --danger: #ef4444;
       --text: #f4f4f5;
       --muted: #a1a1aa;
@@ -76,6 +75,7 @@
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
+    input:disabled { opacity: 0.45; cursor: not-allowed; }
     button {
       width: 100%;
       padding: 13px;
@@ -94,11 +94,12 @@
     button:disabled { background: #3f3f46; cursor: not-allowed; opacity: 0.7; }
     .error {
       color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13.5px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
       margin-top: 14px;
       display: none;
     }
@@ -228,9 +229,9 @@
 
   <!-- CAJA DE LOGIN -->
   <form class="card" id="login-box" onsubmit="event.preventDefault(); login();">
-    <div class="lock-badge">🔒</div>
+    <div class="lock-badge" id="lock-icon">🔒</div>
     <h2>Acceso Privado</h2>
-    <p class="subtitle">Introduce tus credenciales asignadas para ver el contenido</p>
+    <p class="subtitle" id="login-subtitle">Introduce tus credenciales asignadas para ver el contenido</p>
     <input type="text" id="username" placeholder="Usuario" autocomplete="off">
     <input type="password" id="password" placeholder="Contraseña">
     <button type="submit" id="btn-login">Entrar</button>
@@ -267,13 +268,45 @@
     let wmTop = 20;
     let wmLeft = 20;
     let isLoggingIn = false;
+    let isIpBanned = false;
+
+    function showBannedState(msg) {
+      isIpBanned = true;
+      const err = document.getElementById("error-msg");
+      const btn = document.getElementById("btn-login");
+      const userInp = document.getElementById("username");
+      const passInp = document.getElementById("password");
+      const badge = document.getElementById("lock-icon");
+
+      badge.textContent = "⛔";
+      badge.style.background = "rgba(239, 68, 68, 0.15)";
+      badge.style.borderColor = "rgba(239, 68, 68, 0.4)";
+      userInp.disabled = true;
+      passInp.disabled = true;
+      btn.disabled = true;
+      btn.textContent = "Acceso bloqueado";
+      err.textContent = msg || "Estas baneado compi";
+    }
+
+    (async function checkInitialBan() {
+      try {
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_ban" })
+        });
+        const data = await res.json();
+        if (res.status === 403 || data.banned) {
+          showBannedState(data.message || "Estas baneado compi");
+        }
+      } catch (e) {}
+    })();
 
     async function triggerBlackoutAndKick() {
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
       isClosingSession = true;
       isBlackout = true;
 
-      // 1. Destruir el vídeo y el sonido al instante (0 ms)
       const wrapper = document.getElementById("video-container");
       if (wrapper) {
         wrapper.classList.add("blackout");
@@ -287,7 +320,6 @@
       }
       document.getElementById("player-box").style.display = "none";
 
-      // 2. Mostrar pantalla negra con el mensaje
       const msgBox = document.getElementById("caught-message");
       const strikeInfo = document.getElementById("caught-strike-info");
       const countText = document.getElementById("caught-countdown");
@@ -297,7 +329,6 @@
         navigator.clipboard.writeText("").catch(() => {});
       }
 
-      // 3. Registrar strike en el servidor y comprobar si llega a 3 para banear la IP
       const userToReport = currentUser;
       const tokenToReport = currentToken;
       currentUser = "";
@@ -316,7 +347,7 @@
         .then(r => r.json())
         .then(data => {
           if (data.banned) {
-            strikeInfo.textContent = `Aviso 3 de 3: Tu IP (${data.ip}) ha sido BLOQUEADA permanentemente.`;
+            strikeInfo.textContent = "Aviso 3 de 3: Estas baneado compi";
             strikeInfo.style.color = "#ef4444";
           } else {
             strikeInfo.textContent = `Aviso ${data.strikes} de 3 — Al tercer intento se bloqueará tu IP.`;
@@ -345,6 +376,7 @@
       }, 1000);
     }
 
+    // Atajos de teclado de captura o inspección
     document.addEventListener("keydown", function(e) {
       if (!protectionActive) return;
       const key = e.key.toUpperCase();
@@ -368,18 +400,31 @@
       }
     });
 
+    // Cambiar de pestaña o minimizar el navegador: solo pausa y oculta el vídeo sin expulsar ni sumar strike
     document.addEventListener("visibilitychange", () => {
-      if (!protectionActive) return;
+      if (!protectionActive || isClosingSession) return;
+      const wrapper = document.getElementById("video-container");
+      if (!wrapper) return;
+      const vid = wrapper.querySelector("video");
+
       if (document.hidden) {
-        triggerBlackoutAndKick();
+        wrapper.classList.add("blackout");
+        isBlackout = true;
+        if (vid) vid.pause();
+      } else {
+        wrapper.classList.remove("blackout");
+        isBlackout = false;
       }
     });
 
+    // Herramienta de recortes o barra de grabación encima de la pestaña visible: aquí sí expulsa y suma strike
     window.addEventListener("blur", () => {
-      if (!protectionActive) return;
-      if (!document.hasFocus()) {
-        triggerBlackoutAndKick();
-      }
+      if (!protectionActive || isClosingSession) return;
+      setTimeout(() => {
+        if (!document.hidden && !document.hasFocus()) {
+          triggerBlackoutAndKick();
+        }
+      }, 50);
     });
 
     window.addEventListener("pagehide", () => {
@@ -394,7 +439,7 @@
     });
 
     async function login() {
-      if (isLoggingIn) return;
+      if (isLoggingIn || isIpBanned) return;
       const username = document.getElementById("username").value.trim();
       const password = document.getElementById("password").value.trim();
       const err = document.getElementById("error-msg");
@@ -419,6 +464,10 @@
         const data = await res.json();
 
         if (!res.ok) {
+          if (res.status === 403 && data.error === "Estas baneado compi") {
+            showBannedState(data.error);
+            return;
+          }
           err.textContent = data.error || "Error al iniciar sesión.";
           isLoggingIn = false;
           btn.disabled = false;
@@ -440,7 +489,7 @@
         setTimeout(() => {
           protectionActive = true;
           focusWatchInterval = setInterval(() => {
-            if (protectionActive && !isClosingSession && (!document.hasFocus() || document.hidden)) {
+            if (protectionActive && !isClosingSession && !document.hidden && !document.hasFocus()) {
               triggerBlackoutAndKick();
             }
           }, 200);
@@ -539,6 +588,13 @@
         ctx.fillStyle = "#000000";
         ctx.fillRect(vx, vy, vw, vh);
 
+        if (isBlackout) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText("PESTANA EN SEGUNDO PLANO (Pausado)", vx + 95, vy + 115);
+          return canvas.toDataURL("image/jpeg", 0.5);
+        }
+
         const vid = document.querySelector("#video-container video");
         let drewFrame = false;
 
@@ -591,7 +647,7 @@
       const nowTime = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
       return {
-        state: isBlackout ? "Pantalla en negro (fuera de ventana)" : "Viendo pantalla activa",
+        state: isBlackout ? "En otra pestaña (pausado)" : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
