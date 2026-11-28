@@ -260,8 +260,8 @@
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
-    let focusWatchInterval = null;
     let firstPingTimeout = null;
+    let blurCheckTimeout = null;
     let isBlackout = false;
     let isClosingSession = false;
     let protectionActive = false;
@@ -306,6 +306,7 @@
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
       isClosingSession = true;
       isBlackout = true;
+      clearTimeout(blurCheckTimeout);
 
       const wrapper = document.getElementById("video-container");
       if (wrapper) {
@@ -370,7 +371,6 @@
           clearInterval(timerInterval);
           clearInterval(pingInterval);
           clearInterval(wmInterval);
-          clearInterval(focusWatchInterval);
           location.reload();
         }
       }, 1000);
@@ -400,7 +400,7 @@
       }
     });
 
-    // Cambiar de pestaña o minimizar el navegador: solo pausa y oculta el vídeo sin expulsar ni sumar strike
+    // Cambiar de pestaña o minimizar el navegador: cancela cualquier strike pendiente y solo pausa/tapa el vídeo
     document.addEventListener("visibilitychange", () => {
       if (!protectionActive || isClosingSession) return;
       const wrapper = document.getElementById("video-container");
@@ -408,6 +408,7 @@
       const vid = wrapper.querySelector("video");
 
       if (document.hidden) {
+        clearTimeout(blurCheckTimeout);
         wrapper.classList.add("blackout");
         isBlackout = true;
         if (vid) vid.pause();
@@ -417,14 +418,19 @@
       }
     });
 
-    // Herramienta de recortes o barra de grabación encima de la pestaña visible: aquí sí expulsa y suma strike
+    // Esperar 250ms tras perder foco: si es cambio de pestaña, visibilitychange lo cancela; si es recorte/captura sobre la página, expulsa
     window.addEventListener("blur", () => {
       if (!protectionActive || isClosingSession) return;
-      setTimeout(() => {
+      clearTimeout(blurCheckTimeout);
+      blurCheckTimeout = setTimeout(() => {
         if (!document.hidden && !document.hasFocus()) {
           triggerBlackoutAndKick();
         }
-      }, 50);
+      }, 250);
+    });
+
+    window.addEventListener("focus", () => {
+      clearTimeout(blurCheckTimeout);
     });
 
     window.addEventListener("pagehide", () => {
@@ -488,11 +494,6 @@
 
         setTimeout(() => {
           protectionActive = true;
-          focusWatchInterval = setInterval(() => {
-            if (protectionActive && !isClosingSession && !document.hidden && !document.hasFocus()) {
-              triggerBlackoutAndKick();
-            }
-          }, 200);
         }, 2500);
       } catch (e) {
         err.textContent = "Error de conexión con el servidor.";
@@ -700,7 +701,7 @@
       clearInterval(timerInterval);
       clearInterval(pingInterval);
       clearInterval(wmInterval);
-      clearInterval(focusWatchInterval);
+      clearTimeout(blurCheckTimeout);
       currentUser = "";
       currentToken = "";
       document.getElementById("video-container").innerHTML = "";
