@@ -4,24 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>‎</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2309090b'/><text x='50' y='68' font-size='58' font-weight='bold' text-anchor='middle' fill='%238b5cf6'>S</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='%2307070c'/><text x='50' y='69' font-size='58' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='url(%23g)'>S</text></svg>">
   <style>
     :root {
-      --bg: #050508;
-      --surface: rgba(16, 16, 22, 0.78);
-      --surface-light: rgba(26, 26, 36, 0.85);
-      --border: rgba(255, 255, 255, 0.09);
+      --bg: #040407;
+      --surface: rgba(13, 14, 21, 0.75);
+      --surface-light: rgba(22, 24, 36, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
       --primary: #3b82f6;
       --accent: #8b5cf6;
       --danger: #ef4444;
       --success: #22c55e;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       color: var(--text);
       display: flex;
@@ -32,137 +35,318 @@
       overflow-x: hidden;
       position: relative;
     }
-    body::before, body::after {
-      content: "";
+
+    .bg-grid {
       position: fixed;
-      width: 500px;
-      height: 500px;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
+      -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
+      z-index: -2;
+      pointer-events: none;
+    }
+    .orb {
+      position: fixed;
       border-radius: 50%;
       filter: blur(140px);
       z-index: -1;
       pointer-events: none;
-      opacity: 0.3;
+      opacity: 0.35;
+      animation: floatOrb 14s ease-in-out infinite alternate;
     }
-    body::before {
-      top: -120px;
+    .orb-1 {
+      width: 500px;
+      height: 500px;
+      top: -140px;
       left: -100px;
       background: radial-gradient(circle, var(--primary), transparent 70%);
     }
-    body::after {
-      bottom: -140px;
-      right: -100px;
+    .orb-2 {
+      width: 520px;
+      height: 520px;
+      bottom: -160px;
+      right: -120px;
       background: radial-gradient(circle, var(--accent), transparent 70%);
+      animation-delay: -7s;
     }
-    .container { width: 100%; max-width: 1020px; flex: 1; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 25px) scale(1.06); }
+    }
+
+    .container { width: 100%; max-width: 1080px; flex: 1; }
+
+    /* BARRA SUPERIOR */
     .top-bar {
+      position: relative;
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 24px;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
       background: var(--surface);
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(24px);
       border: 1px solid var(--border);
-      padding: 16px 22px;
-      border-radius: 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      padding: 18px 24px;
+      border-radius: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    .top-bar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.7), rgba(167, 139, 250, 0.7), transparent);
     }
     .top-bar h1 {
       margin: 0;
-      font-size: 1.5rem;
+      font-size: 1.55rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(to right, #ffffff, #c7d2fe);
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 20%, #cbd5e1 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     .brand-pill {
-      display: inline-block;
-      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #a78bfa;
+      color: #c084fc;
     }
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* TARJETAS DE ESTADÍSTICAS */
     .stats-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
     }
     .stat-card {
+      position: relative;
       background: var(--surface);
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(20px);
       border: 1px solid var(--border);
-      padding: 18px 20px;
-      border-radius: 16px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-    }
-    .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-    .stat-value { font-size: 1.85rem; font-weight: 800; margin-top: 6px; }
-    .card {
-      background: var(--surface);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
-      padding: 1.6rem;
+      padding: 20px 22px;
       border-radius: 18px;
-      margin-bottom: 22px;
-      box-shadow: 0 15px 38px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    h2, h3 { margin-top: 0; font-weight: 700; letter-spacing: -0.01em; }
-    input {
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2rem;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    /* TARJETAS DE SECCIÓN */
+    .card {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      padding: 1.75rem;
+      border-radius: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 16px;
+    }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #a5b4fc;
+    }
+    h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+
+    input[type="text"], input[type="password"], input[type="number"] {
       width: 100%;
       padding: 13px 15px;
       margin: 6px 0 12px 0;
-      border-radius: 11px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface-light);
       color: var(--text);
+      font-family: inherit;
       font-size: 14px;
+      font-weight: 500;
       outline: none;
       transition: all 0.2s ease;
     }
+    input::placeholder { color: #64748b; }
     input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      border-color: rgba(99, 102, 241, 0.7);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: rgba(28, 30, 46, 0.95);
     }
     .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .row input { flex: 1; min-width: 160px; }
+    .row input { flex: 1; min-width: 170px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 4px 0 16px 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #e9d5ff;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .checkbox-row:hover {
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(168, 85, 247, 0.45);
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
+
     button {
       padding: 12px 20px;
       border: none;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
       color: #fff;
+      font-family: inherit;
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
-      transition: opacity 0.2s, transform 0.1s;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
     }
-    button:hover { opacity: 0.92; }
+    button:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 14px 28px rgba(99, 102, 241, 0.45);
+    }
     button:active { transform: scale(0.985); }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
-    .btn-danger:hover { background: var(--danger); color: #fff; }
-    .btn-unban { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
-    .btn-unban:hover { background: #16a34a; color: #fff; }
-    .btn-secondary { background: var(--surface-light); border: 1px solid var(--border); color: var(--text); box-shadow: none; font-size: 13px; padding: 9px 15px; }
-    .error { color: #fca5a5; font-size: 13.5px; margin-top: 8px; }
-    .ok { color: #86efac; font-size: 13.5px; margin-top: 8px; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; filter: none; }
+
+    .btn-super {
+      background: rgba(168, 85, 247, 0.14);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-super:hover { background: #7e22ce; color: #fff; filter: none; }
+
+    .btn-unban {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-unban:hover { background: #16a34a; color: #fff; filter: none; }
+
+    .btn-secondary {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: none;
+      font-size: 13px;
+      padding: 10px 16px;
+    }
+    .btn-secondary:hover { background: rgba(38, 41, 60, 0.95); filter: none; }
+
+    .btn-test {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.18);
+      font-size: 13px;
+      padding: 10px 16px;
+    }
+    .btn-test:hover { background: var(--primary); color: #fff; filter: none; }
+
+    .error { color: #fca5a5; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
+    .ok { color: #86efac; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
+
     .list-item {
       background: var(--surface-light);
       border: 1px solid var(--border);
-      padding: 15px 18px;
-      border-radius: 13px;
+      padding: 16px 18px;
+      border-radius: 14px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .list-item:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .user-actions {
+      display: flex;
+      gap: 8px;
       flex-wrap: wrap;
     }
+
     .badge {
       display: inline-block;
       padding: 3px 10px;
@@ -173,68 +357,93 @@
     }
     .badge-online { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
     .badge-blackout { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .badge-offline { background: rgba(161, 161, 170, 0.15); color: #d4d4d8; border: 1px solid rgba(161, 161, 170, 0.25); }
+    .badge-offline { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge-super { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+
+    /* CAPTURAS EN VIVO */
     .captures-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-      gap: 16px;
+      gap: 18px;
     }
     .capture-card {
       background: var(--surface-light);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 16px;
+      padding: 15px;
       border: 1px solid var(--border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .capture-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(99, 102, 241, 0.4);
     }
     .capture-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 11px;
       font-size: 13px;
     }
     .capture-img {
       width: 100%;
-      border-radius: 9px;
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       display: block;
       background: #000;
     }
     .capture-meta {
-      margin-top: 10px;
-      font-size: 12px;
+      margin-top: 11px;
+      font-size: 12.5px;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.65;
     }
+
+    /* FIRMA SPECTRO */
     .spectro-footer {
       margin-top: 28px;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      opacity: 0.85;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(15, 16, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
     }
     .spectro-tag {
       font-weight: 800;
-      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      background: linear-gradient(135deg, #60a5fa, #c084fc);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.16em;
     }
   </style>
 </head>
 <body>
+
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
   <div class="container">
     <!-- LOGIN ADMIN -->
-    <form class="card" id="admin-login" style="max-width:410px; margin: 70px auto; text-align:center;" onsubmit="event.preventDefault(); adminLogin();">
-      <h2>Panel de Administración</h2>
-      <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">Control de accesos, capturas y seguridad IP</p>
+    <form class="card" id="admin-login" style="max-width:420px; margin: 70px auto; text-align:center;" onsubmit="event.preventDefault(); adminLogin();">
+      <div style="width:58px; height:58px; margin:0 auto 16px auto; border-radius:17px; background:linear-gradient(145deg, rgba(59,130,246,0.18), rgba(139,92,246,0.18)); border:1px solid rgba(129,140,248,0.35); display:flex; align-items:center; justify-content:center; color:#a5b4fc;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+      </div>
+      <h2 style="font-size:1.6rem; margin-bottom:6px;">Command Center</h2>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, capturas en vivo y seguridad IP</p>
       <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
-      <button type="submit" style="width:100%;">Entrar al Panel</button>
+      <button type="submit" style="width:100%; margin-top:6px;">Acceder al Panel</button>
       <div class="error" id="login-err"></div>
     </form>
 
@@ -243,54 +452,73 @@
       <div class="top-bar">
         <div>
           <h1>Control del Portal</h1>
-          <span class="brand-pill">Creado por SPECTRO</span>
+          <span class="brand-pill">✦ Creado por SPECTRO</span>
         </div>
-        <button class="btn-secondary" onclick="loadData()">↻ Actualizar datos</button>
+        <div class="top-actions">
+          <button class="btn-test" onclick="window.open('/', '_blank')">🧪 Probar web de usuarios</button>
+          <button class="btn-secondary" onclick="loadData()">↻ Actualizar datos</button>
+        </div>
       </div>
 
       <!-- RESUMEN RÁPIDO -->
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-label">Usuarios Totales</div>
-          <div class="stat-value" id="stat-users">0</div>
+          <div class="stat-value" style="color:#f8fafc;" id="stat-users">0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Conectados Ahora</div>
-          <div class="stat-value" style="color:#4ade80;" id="stat-online">0</div>
+          <div class="stat-value" style="color:#4ade80; text-shadow:0 0 24px rgba(74,222,128,0.35);" id="stat-online">0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">IPs Bloqueadas</div>
-          <div class="stat-value" style="color:#f87171;" id="stat-bans">0</div>
+          <div class="stat-value" style="color:#f87171; text-shadow:0 0 24px rgba(248,113,113,0.35);" id="stat-bans">0</div>
         </div>
       </div>
 
       <div class="card">
-        <h3>1. Enlace del Vídeo</h3>
+        <div class="section-head">
+          <span class="step-num">01</span>
+          <h3>Enlace del Vídeo</h3>
+        </div>
         <input type="text" id="video-url" placeholder="Pega el enlace del vídeo (Google Drive, R2, YouTube, MP4...)">
         <button onclick="saveVideo()">Guardar Vídeo</button>
         <div id="video-msg"></div>
       </div>
 
       <div class="card">
-        <h3>2. Crear Usuario Temporal</h3>
+        <div class="section-head">
+          <span class="step-num">02</span>
+          <h3>Crear Usuario Temporal</h3>
+        </div>
         <div class="row">
           <input type="text" id="new-user" placeholder="Usuario">
           <input type="text" id="new-pass" placeholder="Contraseña">
           <input type="number" id="new-mins" placeholder="Minutos" value="60">
         </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="new-super">
+          <span>🛡️ Modo Super Administrador (Inmune a expulsiones, bloqueos por captura y baneo de IP)</span>
+        </label>
         <button onclick="createUser()">Crear Acceso</button>
         <div id="user-msg"></div>
       </div>
 
       <div class="card">
-        <h3>3. Usuarios Activos</h3>
+        <div class="section-head">
+          <span class="step-num">03</span>
+          <h3>Usuarios Activos</h3>
+        </div>
         <div id="users-list">Cargando...</div>
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <h3 style="margin:0;">4. Capturas en Vivo</h3>
-          <span style="font-size:12px; color:var(--muted);" id="last-refresh">Refresco automático activo</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <div class="section-head" style="margin-bottom:0;">
+            <span class="step-num">04</span>
+            <h3>Capturas en Vivo</h3>
+          </div>
+          <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--muted);" id="last-refresh">Refresco automático activo</span>
         </div>
         <div id="captures-grid" class="captures-grid">
           <p style="color:var(--muted);">Esperando usuarios conectados...</p>
@@ -298,7 +526,10 @@
       </div>
 
       <div class="card">
-        <h3>5. IPs Bloqueadas (3 avisos de captura)</h3>
+        <div class="section-head">
+          <span class="step-num">05</span>
+          <h3>IPs Bloqueadas (3 avisos de captura)</h3>
+        </div>
         <div id="bans-list">
           <p style="color:var(--muted);">No hay ninguna IP bloqueada.</p>
         </div>
@@ -386,6 +617,10 @@
           const info = u.screenInfo || {};
           const isBlack = info.state && info.state.includes("negro");
 
+          const superBadge = u.isSuperAdmin
+            ? `<span class="badge badge-super">🛡️ Super Admin</span>`
+            : "";
+
           let badge = `<span class="badge badge-offline">Desconectado</span>`;
           if (isOnline) {
             onlineCount++;
@@ -396,17 +631,17 @@
             capturesHtml += `
               <div class="capture-card">
                 <div class="capture-header">
-                  <div>${badge} <strong>${u.username}</strong></div>
-                  <span style="color:var(--muted);">${info.capturedAt || "-"}</span>
+                  <div>${badge}${superBadge} <strong>${u.username}</strong></div>
+                  <span style="font-family:'JetBrains Mono', monospace; color:var(--muted);">${info.capturedAt || "-"}</span>
                 </div>
                 ${
                   info.snapshot
                     ? `<img class="capture-img" src="${info.snapshot}" alt="Captura de ${u.username}">`
-                    : `<div style="padding:45px 15px; text-align:center; background:#121216; border-radius:9px; color:var(--muted); font-size:13px;">Generando primera captura...</div>`
+                    : `<div style="padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Generando primera captura...</div>`
                 }
                 <div class="capture-meta">
                   <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"}  • 
-                  <strong>IP:</strong> ${u.lastIp || "-"}<br>
+                  <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span><br>
                   <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
                   <strong>Vídeo:</strong> ${info.videoPos || "-"}  • 
                   <strong>Equipo:</strong> ${info.device || "-"}
@@ -419,17 +654,22 @@
             <div class="list-item">
               <div style="flex:1; min-width:240px;">
                 <div>
-                  ${badge}
-                  <strong>${u.username}</strong> <span style="color:var(--muted);">(clave: ${u.password})</span>
+                  ${badge}${superBadge}
+                  <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
                 </div>
-                <div style="font-size:13px; color:var(--muted); margin-top:6px; line-height:1.5;">
-                  Tiempo restante: <strong>${minsLeft} min</strong>
-                  ${u.lastSeen ? ` • 🕒 Última conexión: <strong>${u.lastSeen}</strong>` : ""}
-                  ${u.lastLocation ? ` • 📍 <strong>${u.lastLocation}</strong>` : ""}
-                  ${u.lastIp ? ` (${u.lastIp})` : ""}
+                <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
+                  Tiempo restante: <strong style="color:#e2e8f0;">${minsLeft} min</strong>
+                  ${u.lastSeen ? ` • 🕒 Última conexión: <strong style="color:#e2e8f0;">${u.lastSeen}</strong>` : ""}
+                  ${u.lastLocation ? ` • 📍 <strong style="color:#e2e8f0;">${u.lastLocation}</strong>` : ""}
+                  ${u.lastIp ? ` <span style="font-family:'JetBrains Mono', monospace;">(${u.lastIp})</span>` : ""}
                 </div>
               </div>
-              <button class="btn-danger" onclick="deleteUser('${u.username}')">Expulsar / Borrar</button>
+              <div class="user-actions">
+                <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
+                  ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
+                </button>
+                <button class="btn-danger" onclick="deleteUser('${u.username}')">Expulsar / Borrar</button>
+              </div>
             </div>
           `;
         }).join("");
@@ -444,9 +684,9 @@
         bansBox.innerHTML = bans.map(b => `
           <div class="list-item">
             <div>
-              <div><span class="badge badge-banned">Bloqueada</span> <strong>${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
-              <div style="font-size:13px; color:var(--muted); margin-top:5px;">
-                Usuario infractor: <strong>${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
+              <div><span class="badge badge-banned">Bloqueada</span> <strong style="font-family:'JetBrains Mono', monospace;">${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">
+                Usuario infractor: <strong style="color:#e2e8f0;">${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
               </div>
             </div>
             <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear IP</button>
@@ -477,20 +717,29 @@
       const username = document.getElementById("new-user").value.trim();
       const password = document.getElementById("new-pass").value.trim();
       const minutes = parseInt(document.getElementById("new-mins").value, 10) || 60;
+      const isSuperAdmin = document.getElementById("new-super").checked;
       const msg = document.getElementById("user-msg");
       if (!username || !password) return;
 
       try {
-        await api({ action: "admin_create_user", username, password, minutes });
+        await api({ action: "admin_create_user", username, password, minutes, isSuperAdmin });
         document.getElementById("new-user").value = "";
         document.getElementById("new-pass").value = "";
+        document.getElementById("new-super").checked = false;
         msg.className = "ok";
-        msg.textContent = "Usuario creado correctamente.";
+        msg.textContent = isSuperAdmin
+          ? "Usuario Super Administrador creado correctamente."
+          : "Usuario creado correctamente.";
         loadData();
       } catch (e) {
         msg.className = "error";
         msg.textContent = e.message;
       }
+    }
+
+    async function toggleSuperAdmin(username) {
+      await api({ action: "admin_toggle_super", username });
+      loadData();
     }
 
     async function deleteUser(username) {
