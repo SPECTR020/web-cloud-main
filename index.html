@@ -4,23 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>‎</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2309090b'/><text x='50' y='68' font-size='58' font-weight='bold' text-anchor='middle' fill='%233b82f6'>S</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='%2307070c'/><text x='50' y='69' font-size='58' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='url(%23g)'>S</text></svg>">
   <style>
     :root {
-      --bg: #050508;
-      --surface: rgba(16, 16, 22, 0.78);
-      --surface-light: rgba(26, 26, 36, 0.85);
-      --border: rgba(255, 255, 255, 0.09);
+      --bg: #040407;
+      --surface: rgba(13, 14, 21, 0.72);
+      --surface-solid: #0e0f17;
+      --surface-light: rgba(22, 24, 36, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(99, 102, 241, 0.35);
       --primary: #3b82f6;
       --accent: #8b5cf6;
+      --cyan: #06b6d4;
       --danger: #ef4444;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       color: var(--text);
       display: flex;
@@ -28,188 +34,284 @@
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      padding: 20px;
+      padding: 24px 16px;
       overflow-x: hidden;
       position: relative;
     }
-    body::before, body::after {
-      content: "";
+
+    /* Cuadrícula sutil de fondo + luces flotantes */
+    .bg-grid {
       position: fixed;
-      width: 480px;
-      height: 480px;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+      -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+      z-index: -2;
+      pointer-events: none;
+    }
+    .orb {
+      position: fixed;
       border-radius: 50%;
       filter: blur(130px);
       z-index: -1;
       pointer-events: none;
-      opacity: 0.35;
+      opacity: 0.4;
+      animation: floatOrb 12s ease-in-out infinite alternate;
     }
-    body::before {
+    .orb-1 {
+      width: 460px;
+      height: 460px;
       top: -120px;
       left: -100px;
       background: radial-gradient(circle, var(--primary), transparent 70%);
     }
-    body::after {
+    .orb-2 {
+      width: 480px;
+      height: 480px;
       bottom: -140px;
       right: -100px;
       background: radial-gradient(circle, var(--accent), transparent 70%);
+      animation-delay: -6s;
     }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 25px) scale(1.08); }
+    }
+
     @media print {
       body.protected-mode { display: none !important; }
     }
 
+    /* Tarjeta de Login con borde superior iluminado */
     .card {
+      position: relative;
       background: var(--surface);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
       border: 1px solid var(--border);
-      padding: 2.5rem 2.1rem;
-      border-radius: 20px;
+      padding: 2.6rem 2.2rem;
+      border-radius: 24px;
       width: 100%;
-      max-width: 410px;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      max-width: 420px;
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
       text-align: center;
-      animation: fadeUp 0.45s ease;
+      animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.8), rgba(167, 139, 250, 0.8), transparent);
     }
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
+
     .lock-badge {
-      width: 54px;
-      height: 54px;
-      margin: 0 auto 16px auto;
-      border-radius: 15px;
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(139, 92, 246, 0.18));
-      border: 1px solid rgba(99, 102, 241, 0.35);
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 18px auto;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16));
+      border: 1px solid rgba(129, 140, 248, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      box-shadow: 0 12px 28px rgba(59, 130, 246, 0.25), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .lock-badge svg { width: 26px; height: 26px; }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #818cf8;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
     h2 {
-      margin: 0 0 6px 0;
-      font-size: 1.55rem;
+      margin: 0 0 8px 0;
+      font-size: 1.7rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(to right, #ffffff, #cbd5e1);
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 20%, #94a3b8 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .subtitle { color: var(--muted); font-size: 0.88rem; margin-bottom: 22px; }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin: 0 0 24px 0;
+    }
+
+    .input-group {
+      position: relative;
+      margin: 10px 0;
+    }
+    .input-icon {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+      transition: color 0.2s;
+    }
     input {
       width: 100%;
-      padding: 14px 16px;
-      margin: 8px 0;
-      border-radius: 12px;
+      padding: 14px 16px 14px 44px;
+      border-radius: 13px;
       border: 1px solid var(--border);
       background: var(--surface-light);
       color: var(--text);
-      font-size: 15px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 500;
       outline: none;
-      transition: all 0.2s ease;
+      transition: all 0.22s ease;
       user-select: text;
       -webkit-user-select: text;
     }
+    input::placeholder { color: #64748b; }
     input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
-      background: rgba(32, 32, 44, 0.95);
+      border-color: rgba(99, 102, 241, 0.7);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+      background: rgba(28, 30, 46, 0.95);
     }
+    .input-group:focus-within .input-icon { color: #818cf8; }
     input:disabled { opacity: 0.45; cursor: not-allowed; }
+
     button {
+      position: relative;
       width: 100%;
-      padding: 14px;
-      margin-top: 16px;
+      padding: 14px 18px;
+      margin-top: 18px;
       border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
       color: #fff;
+      font-family: inherit;
       font-weight: 700;
       font-size: 15px;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
       cursor: pointer;
-      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.35);
-      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.38), inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: transform 0.15s ease, box-shadow 0.22s ease, filter 0.2s ease;
+      overflow: hidden;
     }
     button:hover {
-      opacity: 0.95;
-      box-shadow: 0 14px 30px rgba(99, 102, 241, 0.45);
+      filter: brightness(1.08);
+      box-shadow: 0 16px 34px rgba(99, 102, 241, 0.5);
     }
     button:active { transform: scale(0.985); }
-    button:disabled { background: #27272a; box-shadow: none; cursor: not-allowed; opacity: 0.7; }
+    button:disabled { background: #1e293b; color: #64748b; box-shadow: none; cursor: not-allowed; filter: none; }
+
     .error {
       color: #fca5a5;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.38);
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
       padding: 12px 14px;
       border-radius: 12px;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 600;
       margin-top: 16px;
       display: none;
     }
-    .error:not(:empty) { display: block; }
+    .error:not(:empty) { display: block; animation: shake 0.3s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
 
+    /* REPRODUCTOR PREMIUM */
     #player-box {
       display: none;
       width: 100%;
-      max-width: 1020px;
+      max-width: 1060px;
       text-align: center;
-      animation: fadeUp 0.45s ease;
+      animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .header-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
       background: var(--surface);
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(22px);
       border: 1px solid var(--border);
-      padding: 13px 20px;
-      border-radius: 14px;
+      padding: 14px 20px;
+      border-radius: 16px;
       font-size: 14px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      font-weight: 600;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
     }
     .dot-live {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: #22c55e;
-      box-shadow: 0 0 10px #22c55e;
+      box-shadow: 0 0 12px #22c55e;
       animation: pulse 2s infinite;
     }
     .dot-super {
-      background: #a855f7;
-      box-shadow: 0 0 10px #a855f7;
+      background: #c084fc;
+      box-shadow: 0 0 12px #c084fc;
     }
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.5; transform: scale(1.25); }
+      50% { opacity: 0.45; transform: scale(1.3); }
     }
     .timer-pill {
-      background: var(--surface-light);
-      border: 1px solid var(--border);
-      padding: 6px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 7px 15px;
       border-radius: 999px;
-      font-variant-numeric: tabular-nums;
+      font-size: 13px;
       font-weight: 700;
-      color: #e4e4e7;
+      color: #c7d2fe;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .video-frame-outer {
+      padding: 3px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.45), rgba(139, 92, 246, 0.25), rgba(255, 255, 255, 0.06));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 50px rgba(59, 130, 246, 0.12);
     }
     .video-wrapper {
       position: relative;
       width: 100%;
       background: #000;
-      border-radius: 16px;
+      border-radius: 17px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
     }
     video, iframe {
       width: 100%;
@@ -230,12 +332,13 @@
       position: absolute;
       top: 20%;
       left: 20%;
-      color: rgba(255, 255, 255, 0.38);
-      font-size: 15px;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
       font-weight: 700;
       pointer-events: none;
       z-index: 20;
-      text-shadow: 1px 1px 4px rgba(0,0,0,0.9);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
       transition: top 2s ease, left 2s ease;
     }
     .blackout {
@@ -243,11 +346,13 @@
       opacity: 0 !important;
       visibility: hidden !important;
     }
+
+    /* PANTALLA DE INFRACCIÓN */
     #caught-message {
       display: none;
       position: fixed;
       inset: 0;
-      background: #000000;
+      background: radial-gradient(circle at center, #180404 0%, #000000 80%);
       z-index: 9999;
       flex-direction: column;
       justify-content: center;
@@ -257,45 +362,57 @@
     }
     #caught-message h1 {
       color: var(--danger);
-      font-size: clamp(2rem, 5vw, 3.6rem);
-      margin: 0 0 12px 0;
+      font-size: clamp(2.1rem, 5.5vw, 3.8rem);
+      font-weight: 800;
+      margin: 0 0 14px 0;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 35px rgba(239, 68, 68, 0.5);
     }
     #caught-strike-info {
       color: #fbbf24;
-      font-weight: 600;
-      font-size: 1.1rem;
+      font-weight: 700;
+      font-size: 1.15rem;
       margin: 0 0 10px 0;
     }
     #caught-countdown {
+      font-family: 'JetBrains Mono', monospace;
       color: var(--muted);
-      font-size: 1rem;
+      font-size: 0.95rem;
       margin: 0;
     }
 
+    /* FIRMA SPECTRO */
     .spectro-footer {
-      margin-top: 24px;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
+      margin-top: 28px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      opacity: 0.85;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(15, 16, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
     }
     .spectro-tag {
       font-weight: 800;
-      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      background: linear-gradient(135deg, #60a5fa, #c084fc);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.16em;
     }
   </style>
 </head>
 <body class="protected-mode" oncontextmenu="return false;" ondragstart="return false;">
+
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
 
   <!-- PANTALLA NEGRA CON AVISO Y CONTADOR DE STRIKES -->
   <div id="caught-message">
@@ -306,22 +423,45 @@
 
   <!-- CAJA DE LOGIN -->
   <form class="card" id="login-box" onsubmit="event.preventDefault(); login();">
-    <div class="lock-badge" id="lock-icon">🔒</div>
-    <h2>Acceso Privado</h2>
-    <p class="subtitle" id="login-subtitle">Introduce tus credenciales asignadas para ver el contenido</p>
-    <input type="text" id="username" placeholder="Usuario" autocomplete="off">
-    <input type="password" id="password" placeholder="Contraseña">
-    <button type="submit" id="btn-login">Entrar</button>
+    <div class="lock-badge" id="lock-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </div>
+    <span class="eyebrow">Streaming Privado</span>
+    <h2>Acceso Exclusivo</h2>
+    <p class="subtitle" id="login-subtitle">Introduce tus credenciales asignadas para desbloquear la retransmisión</p>
+
+    <div class="input-group">
+      <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <input type="text" id="username" placeholder="Usuario" autocomplete="off">
+    </div>
+
+    <div class="input-group">
+      <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      <input type="password" id="password" placeholder="Contraseña">
+    </div>
+
+    <button type="submit" id="btn-login">Iniciar Sesión</button>
     <div class="error" id="error-msg"></div>
   </form>
 
   <!-- CAJA DEL REPRODUCTOR PROTEGIDO -->
   <div id="player-box">
     <div class="header-bar">
-      <span class="status-pill" id="session-status-label"><span class="dot-live"></span> Sesión protegida</span>
+      <span class="status-pill" id="session-status-label"><span class="dot-live"></span> Conexión cifrada y protegida</span>
       <span class="timer-pill" id="timer">--:--</span>
     </div>
-    <div class="video-wrapper" id="video-container"></div>
+    <div class="video-frame-outer">
+      <div class="video-wrapper" id="video-container"></div>
+    </div>
   </div>
 
   <!-- FIRMA -->
@@ -384,9 +524,10 @@
       const passInp = document.getElementById("password");
       const badge = document.getElementById("lock-icon");
 
-      badge.textContent = "⛔";
-      badge.style.background = "rgba(239, 68, 68, 0.15)";
-      badge.style.borderColor = "rgba(239, 68, 68, 0.4)";
+      badge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`;
+      badge.style.background = "rgba(239, 68, 68, 0.14)";
+      badge.style.borderColor = "rgba(239, 68, 68, 0.45)";
+      badge.style.boxShadow = "0 12px 28px rgba(239, 68, 68, 0.25)";
       userInp.disabled = true;
       passInp.disabled = true;
       btn.disabled = true;
@@ -409,7 +550,6 @@
     })();
 
     async function triggerBlackoutAndKick() {
-      // Si el usuario tiene modo Super Administrador, nunca lo echa ni lo banea
       if (isSuperAdminUser) return;
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
 
@@ -583,7 +723,7 @@
           err.textContent = data.error || "Error al iniciar sesión.";
           isLoggingIn = false;
           btn.disabled = false;
-          btn.textContent = "Entrar";
+          btn.textContent = "Iniciar Sesión";
           return;
         }
 
@@ -614,7 +754,7 @@
         err.textContent = "Error de conexión con el servidor.";
         isLoggingIn = false;
         btn.disabled = false;
-        btn.textContent = "Entrar";
+        btn.textContent = "Iniciar Sesión";
       }
     }
 
@@ -798,14 +938,13 @@
           return;
         }
 
-        // Actualizar en tiempo real si el admin le activó o quitó el modo Super Admin
         const updatedSuper = Boolean(data.isSuperAdmin);
         if (updatedSuper !== isSuperAdminUser) {
           isSuperAdminUser = updatedSuper;
           protectionActive = !isSuperAdminUser;
           document.getElementById("session-status-label").innerHTML = isSuperAdminUser
             ? `<span class="dot-live dot-super"></span> Modo Super Administrador (Inmune)`
-            : `<span class="dot-live"></span> Sesión protegida`;
+            : `<span class="dot-live"></span> Conexión cifrada y protegida`;
         }
       } catch (e) {}
     }
