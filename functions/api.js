@@ -14,21 +14,41 @@ export async function onRequestPost(context) {
     const { action } = body;
     const ADMIN_PASS = env.ADMIN_PASSWORD || "admin1234";
 
-    // Obtener la IP real del visitante a través de Cloudflare
+    // Obtener la IP real y la localización aproximada desde Cloudflare
     const clientIp =
       request.headers.get("CF-Connecting-IP") ||
       (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
       "IP-Desconocida";
 
-    // --- 1. CLIENTES ---
-    if (action === "login") {
-      // Comprobar primero si la IP está baneada
+    const cf = request.cf || {};
+    const geoParts = [cf.city, cf.region, cf.country].filter(Boolean);
+    const clientLocation = geoParts.length ? geoParts.join(", ") : "Ubicación desconocida";
+
+    const getFormattedNow = () =>
+      new Date().toLocaleString("es-ES", {
+        timeZone: "Europe/Madrid",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+    // Comprobación instantánea al cargar la web
+    if (action === "check_ban") {
       const banned = await store.get(`ban:${clientIp}`, { type: "json" });
       if (banned) {
-        return Response.json(
-          { error: `Acceso denegado: tu IP (${clientIp}) ha sido bloqueada por intentos de captura.` },
-          { status: 403 }
-        );
+        return Response.json({ banned: true, message: "Estas baneado compi" }, { status: 403 });
+      }
+      return Response.json({ banned: false });
+    }
+
+    // --- 1. CLIENTES ---
+    if (action === "login") {
+      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
+      if (banned) {
+        return Response.json({ error: "Estas baneado compi" }, { status: 403 });
       }
 
       const { username, password, deviceId } = body;
@@ -55,21 +75,24 @@ export async function onRequestPost(context) {
       }
 
       const token = crypto.randomUUID();
+      const formattedNow = getFormattedNow();
+
       user.activeToken = token;
       user.deviceId = deviceId || null;
       user.lastIp = clientIp;
+      user.lastLocation = clientLocation;
+      user.lastSeen = formattedNow;
       user.lastPing = now;
       user.sessionStartedAt = now;
       user.screenInfo = {
         state: "Viendo pantalla activa",
         videoPos: "Iniciando...",
         device: "-",
-        capturedAt: new Date().toLocaleTimeString("es-ES"),
+        capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
         snapshot: null
       };
       await store.put(`user:${username}`, JSON.stringify(user));
 
-      // Leer cuántos avisos lleva esta IP para informar al cliente
       const strikeData = (await store.get(`strikes:${clientIp}`, { type: "json" })) || { count: 0 };
 
       return Response.json({
@@ -81,10 +104,9 @@ export async function onRequestPost(context) {
     }
 
     if (action === "heartbeat") {
-      // Si la IP fue baneada mientras veía el vídeo, expulsar al instante
       const banned = await store.get(`ban:${clientIp}`, { type: "json" });
       if (banned) {
-        return Response.json({ valid: false, reason: "Tu IP ha sido bloqueada." }, { status: 403 });
+        return Response.json({ valid: false, reason: "Estas baneado compi" }, { status: 403 });
       }
 
       const { username, token, deviceId, screenInfo } = body;
@@ -101,6 +123,8 @@ export async function onRequestPost(context) {
 
       user.activeToken = token;
       user.lastIp = clientIp;
+      user.lastLocation = clientLocation;
+      user.lastSeen = getFormattedNow();
       user.lastPing = Date.now();
       if (screenInfo) {
         user.screenInfo = screenInfo;
@@ -113,11 +137,12 @@ export async function onRequestPost(context) {
     if (action === "strike") {
       const { username, token } = body;
 
-      // Liberar sesión activa del usuario
       if (username) {
         const user = await store.get(`user:${username}`, { type: "json" });
         if (user && (!token || user.activeToken === token)) {
           user.activeToken = null;
+          user.lastLocation = clientLocation;
+          user.lastSeen = getFormattedNow();
           user.lastPing = 0;
           await store.put(`user:${username}`, JSON.stringify(user));
         }
@@ -132,9 +157,10 @@ export async function onRequestPost(context) {
           `ban:${clientIp}`,
           JSON.stringify({
             ip: clientIp,
+            location: clientLocation,
             username: username || "Desconocido",
             reason: "3 intentos de captura / salida de pantalla",
-            bannedAt: new Date().toLocaleString("es-ES")
+            bannedAt: getFormattedNow()
           })
         );
         await store.delete(strikeKey);
@@ -153,6 +179,8 @@ export async function onRequestPost(context) {
       const user = await store.get(`user:${username}`, { type: "json" });
       if (user && user.activeToken === token) {
         user.activeToken = null;
+        user.lastLocation = clientLocation;
+        user.lastSeen = getFormattedNow();
         user.lastPing = 0;
         await store.put(`user:${username}`, JSON.stringify(user));
       }
@@ -197,6 +225,8 @@ export async function onRequestPost(context) {
         activeToken: null,
         deviceId: null,
         lastIp: null,
+        lastLocation: null,
+        lastSeen: null,
         lastPing: 0,
         screenInfo: null
       }));
