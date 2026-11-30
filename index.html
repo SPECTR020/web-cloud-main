@@ -54,7 +54,7 @@
       background: radial-gradient(circle, var(--accent), transparent 70%);
     }
     @media print {
-      body { display: none !important; }
+      body.protected-mode { display: none !important; }
     }
 
     .card {
@@ -185,6 +185,10 @@
       box-shadow: 0 0 10px #22c55e;
       animation: pulse 2s infinite;
     }
+    .dot-super {
+      background: #a855f7;
+      box-shadow: 0 0 10px #a855f7;
+    }
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.5; transform: scale(1.25); }
@@ -291,7 +295,7 @@
     }
   </style>
 </head>
-<body oncontextmenu="return false;" ondragstart="return false;">
+<body class="protected-mode" oncontextmenu="return false;" ondragstart="return false;">
 
   <!-- PANTALLA NEGRA CON AVISO Y CONTADOR DE STRIKES -->
   <div id="caught-message">
@@ -314,7 +318,7 @@
   <!-- CAJA DEL REPRODUCTOR PROTEGIDO -->
   <div id="player-box">
     <div class="header-bar">
-      <span class="status-pill"><span class="dot-live"></span> Sesión protegida</span>
+      <span class="status-pill" id="session-status-label"><span class="dot-live"></span> Sesión protegida</span>
       <span class="timer-pill" id="timer">--:--</span>
     </div>
     <div class="video-wrapper" id="video-container"></div>
@@ -358,6 +362,7 @@
     let currentUser = "";
     let currentToken = "";
     let expiresAt = 0;
+    let isSuperAdminUser = false;
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
@@ -404,7 +409,10 @@
     })();
 
     async function triggerBlackoutAndKick() {
+      // Si el usuario tiene modo Super Administrador, nunca lo echa ni lo banea
+      if (isSuperAdminUser) return;
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
+
       isClosingSession = true;
       isBlackout = true;
       clearTimeout(blurCheckTimeout);
@@ -478,7 +486,7 @@
     }
 
     document.addEventListener("keydown", function(e) {
-      if (!protectionActive) return;
+      if (!protectionActive || isSuperAdminUser) return;
       const key = e.key.toUpperCase();
       if (
         e.key === "F12" ||
@@ -494,14 +502,14 @@
     });
 
     document.addEventListener("keyup", function(e) {
-      if (!protectionActive) return;
+      if (!protectionActive || isSuperAdminUser) return;
       if (e.key === "PrintScreen") {
         triggerBlackoutAndKick();
       }
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (!protectionActive || isClosingSession) return;
+      if (!protectionActive || isClosingSession || isSuperAdminUser) return;
       const wrapper = document.getElementById("video-container");
       if (!wrapper) return;
       const vid = wrapper.querySelector("video");
@@ -518,7 +526,7 @@
     });
 
     window.addEventListener("blur", () => {
-      if (!protectionActive || isClosingSession) return;
+      if (!protectionActive || isClosingSession || isSuperAdminUser) return;
       clearTimeout(blurCheckTimeout);
       blurCheckTimeout = setTimeout(() => {
         if (!document.hidden && !document.hasFocus()) {
@@ -543,7 +551,7 @@
     });
 
     async function login() {
-      if (isLoggingIn || isIpBanned) return;
+      if (isLoggingIn) return;
       const username = document.getElementById("username").value.trim();
       const password = document.getElementById("password").value.trim();
       const err = document.getElementById("error-msg");
@@ -582,6 +590,13 @@
         currentUser = username;
         currentToken = data.token;
         expiresAt = data.expiresAt;
+        isSuperAdminUser = Boolean(data.isSuperAdmin);
+
+        if (isSuperAdminUser) {
+          document.body.classList.remove("protected-mode");
+          document.getElementById("session-status-label").innerHTML =
+            `<span class="dot-live dot-super"></span> Modo Super Administrador (Inmune)`;
+        }
 
         document.getElementById("login-box").style.display = "none";
         document.getElementById("player-box").style.display = "block";
@@ -590,9 +605,11 @@
         startWatermark(username);
         startChecks();
 
-        setTimeout(() => {
-          protectionActive = true;
-        }, 2500);
+        if (!isSuperAdminUser) {
+          setTimeout(() => {
+            protectionActive = true;
+          }, 2500);
+        }
       } catch (e) {
         err.textContent = "Error de conexión con el servidor.";
         isLoggingIn = false;
@@ -621,7 +638,7 @@
         }
 
         container.innerHTML = `
-          <div class="iframe-shield-top" oncontextmenu="return false;"></div>
+          ${isSuperAdminUser ? "" : '<div class="iframe-shield-top" oncontextmenu="return false;"></div>'}
           <iframe src="${embedUrl}" allow="autoplay; fullscreen" allowfullscreen></iframe>
         `;
         return;
@@ -635,9 +652,11 @@
       video.autoplay = true;
       video.playsInline = true;
       video.preload = "metadata";
-      video.setAttribute("controlsList", "nodownload noplaybackrate");
-      video.setAttribute("disablePictureInPicture", "true");
-      video.oncontextmenu = () => false;
+      if (!isSuperAdminUser) {
+        video.setAttribute("controlsList", "nodownload noplaybackrate");
+        video.setAttribute("disablePictureInPicture", "true");
+        video.oncontextmenu = () => false;
+      }
 
       video.onerror = () => {
         if (video.crossOrigin) {
@@ -655,7 +674,7 @@
       const wrapper = document.getElementById("video-container");
       const wm = document.createElement("div");
       wm.id = "watermark";
-      wm.textContent = `Usuario: ${user}`;
+      wm.textContent = isSuperAdminUser ? `Super Admin: ${user}` : `Usuario: ${user}`;
       wrapper.appendChild(wm);
 
       wmInterval = setInterval(() => {
@@ -680,7 +699,7 @@
         ctx.fillRect(16, 12, 448, 26);
         ctx.fillStyle = "#ffffff";
         ctx.font = "12px sans-serif";
-        ctx.fillText(`Usuario: ${currentUser}`, 24, 29);
+        ctx.fillText(isSuperAdminUser ? `Super Admin: ${currentUser}` : `Usuario: ${currentUser}`, 24, 29);
         ctx.fillText(document.getElementById("timer").textContent, 330, 29);
 
         const vx = 16, vy = 46, vw = 448, vh = 224;
@@ -746,7 +765,11 @@
       const nowTime = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
       return {
-        state: isBlackout ? "En otra pestaña (pausado)" : "Viendo pantalla activa",
+        state: isSuperAdminUser
+          ? "Super Admin (Sin restricciones)"
+          : isBlackout
+            ? "En otra pestaña (pausado)"
+            : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
@@ -772,6 +795,17 @@
 
         if (!res.ok || !data.valid) {
           kickUser(data.reason || "Sesión cerrada.");
+          return;
+        }
+
+        // Actualizar en tiempo real si el admin le activó o quitó el modo Super Admin
+        const updatedSuper = Boolean(data.isSuperAdmin);
+        if (updatedSuper !== isSuperAdminUser) {
+          isSuperAdminUser = updatedSuper;
+          protectionActive = !isSuperAdminUser;
+          document.getElementById("session-status-label").innerHTML = isSuperAdminUser
+            ? `<span class="dot-live dot-super"></span> Modo Super Administrador (Inmune)`
+            : `<span class="dot-live"></span> Sesión protegida`;
         }
       } catch (e) {}
     }
