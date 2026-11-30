@@ -14,7 +14,6 @@ export async function onRequestPost(context) {
     const { action } = body;
     const ADMIN_PASS = env.ADMIN_PASSWORD || "admin1234";
 
-    // Obtener la IP real y la localización aproximada desde Cloudflare
     const clientIp =
       request.headers.get("CF-Connecting-IP") ||
       (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
@@ -46,13 +45,18 @@ export async function onRequestPost(context) {
 
     // --- 1. CLIENTES ---
     if (action === "login") {
-      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-      if (banned) {
-        return Response.json({ error: "Estas baneado compi" }, { status: 403 });
-      }
-
       const { username, password, deviceId } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
+
+      // Si existe y es Super Administrador, ignorar cualquier baneo de IP
+      const isSuperAdmin = Boolean(user && user.isSuperAdmin);
+
+      if (!isSuperAdmin) {
+        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
+        if (banned) {
+          return Response.json({ error: "Estas baneado compi" }, { status: 403 });
+        }
+      }
 
       if (!user || user.password !== password) {
         return Response.json({ error: "Usuario o contraseña incorrectos." }, { status: 401 });
@@ -85,7 +89,7 @@ export async function onRequestPost(context) {
       user.lastPing = now;
       user.sessionStartedAt = now;
       user.screenInfo = {
-        state: "Viendo pantalla activa",
+        state: isSuperAdmin ? "Super Admin (Sin restricciones)" : "Viendo pantalla activa",
         videoPos: "Iniciando...",
         device: "-",
         capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
@@ -99,22 +103,25 @@ export async function onRequestPost(context) {
         token,
         expiresAt: user.expiresAt,
         videoUrl: config.videoUrl,
-        strikes: strikeData.count
+        strikes: strikeData.count,
+        isSuperAdmin
       });
     }
 
     if (action === "heartbeat") {
-      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-      if (banned) {
-        return Response.json({ valid: false, reason: "Estas baneado compi" }, { status: 403 });
-      }
-
       const { username, token, deviceId, screenInfo } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
 
       if (!user || Date.now() > user.expiresAt) {
         if (user) await store.delete(`user:${username}`);
         return Response.json({ valid: false, reason: "Tu tiempo de acceso ha caducado." }, { status: 403 });
+      }
+
+      if (!user.isSuperAdmin) {
+        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
+        if (banned) {
+          return Response.json({ valid: false, reason: "Estas baneado compi" }, { status: 403 });
+        }
       }
 
       if (user.activeToken && user.activeToken !== token && user.deviceId !== deviceId) {
@@ -130,15 +137,18 @@ export async function onRequestPost(context) {
         user.screenInfo = screenInfo;
       }
       await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ valid: true });
+      return Response.json({ valid: true, isSuperAdmin: Boolean(user.isSuperAdmin) });
     }
 
-    // Registrar intento de captura (strike) y banear IP al llegar a 3
+    // Registrar intento de captura (strike) y banear IP al llegar a 3 (inmune si es Super Admin)
     if (action === "strike") {
       const { username, token } = body;
 
       if (username) {
         const user = await store.get(`user:${username}`, { type: "json" });
+        if (user && user.isSuperAdmin) {
+          return Response.json({ banned: false, immune: true, strikes: 0, ip: clientIp });
+        }
         if (user && (!token || user.activeToken === token)) {
           user.activeToken = null;
           user.lastLocation = clientLocation;
@@ -218,9 +228,10 @@ export async function onRequestPost(context) {
     }
 
     if (action === "admin_create_user") {
-      const { username, password, minutes } = body;
+      const { username, password, minutes, isSuperAdmin } = body;
       await store.put(`user:${username}`, JSON.stringify({
         password,
+        isSuperAdmin: Boolean(isSuperAdmin),
         expiresAt: Date.now() + minutes * 60 * 1000,
         activeToken: null,
         deviceId: null,
@@ -231,6 +242,17 @@ export async function onRequestPost(context) {
         screenInfo: null
       }));
       return Response.json({ ok: true });
+    }
+
+    if (action === "admin_toggle_super") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      user.isSuperAdmin = !user.isSuperAdmin;
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
     if (action === "admin_delete_user") {
