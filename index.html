@@ -39,7 +39,6 @@
       position: relative;
     }
 
-    /* Cuadrícula sutil de fondo + luces flotantes */
     .bg-grid {
       position: fixed;
       inset: 0;
@@ -85,7 +84,6 @@
       body.protected-mode { display: none !important; }
     }
 
-    /* Tarjeta de Login con borde superior iluminado */
     .card {
       position: relative;
       background: var(--surface);
@@ -243,7 +241,6 @@
       75% { transform: translateX(5px); }
     }
 
-    /* REPRODUCTOR PREMIUM */
     #player-box {
       display: none;
       width: 100%;
@@ -347,7 +344,6 @@
       visibility: hidden !important;
     }
 
-    /* PANTALLA DE INFRACCIÓN */
     #caught-message {
       display: none;
       position: fixed;
@@ -382,7 +378,6 @@
       margin: 0;
     }
 
-    /* FIRMA SPECTRO */
     .spectro-footer {
       margin-top: 28px;
       font-size: 11.5px;
@@ -502,6 +497,7 @@
     let currentUser = "";
     let currentToken = "";
     let expiresAt = 0;
+    let isUnlimitedUser = false;
     let isSuperAdminUser = false;
     let pingInterval = null;
     let timerInterval = null;
@@ -729,7 +725,8 @@
 
         currentUser = username;
         currentToken = data.token;
-        expiresAt = data.expiresAt;
+        isUnlimitedUser = Boolean(data.isUnlimited);
+        expiresAt = data.expiresAt || 0;
         isSuperAdminUser = Boolean(data.isSuperAdmin);
 
         if (isSuperAdminUser) {
@@ -938,6 +935,12 @@
           return;
         }
 
+        // Actualizar modo ilimitado en tiempo real
+        isUnlimitedUser = Boolean(data.isUnlimited);
+        if (!isUnlimitedUser && data.expiresAt) {
+          expiresAt = data.expiresAt;
+        }
+
         const updatedSuper = Boolean(data.isSuperAdmin);
         if (updatedSuper !== isSuperAdminUser) {
           isSuperAdminUser = updatedSuper;
@@ -954,6 +957,10 @@
 
       timerInterval = setInterval(() => {
         if (isClosingSession) return;
+        if (isUnlimitedUser) {
+          document.getElementById("timer").textContent = "∞ Tiempo ilimitado";
+          return;
+        }
         const left = expiresAt - Date.now();
         if (left <= 0) {
           kickUser("Tu tiempo de acceso ha caducado.");
