@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel de Administración</title>
+  <title>‎</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2309090b'/><text x='50' y='68' font-size='58' font-weight='bold' text-anchor='middle' fill='%238b5cf6'>S</text></svg>">
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #121216;
-      --surface-light: #1c1c22;
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: #050508;
+      --surface: rgba(16, 16, 22, 0.78);
+      --surface-light: rgba(26, 26, 36, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
       --primary: #3b82f6;
+      --accent: #8b5cf6;
       --danger: #ef4444;
       --success: #22c55e;
       --text: #f4f4f5;
@@ -20,90 +22,140 @@
     body {
       margin: 0;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #181824 0%, var(--bg) 65%);
+      background-color: var(--bg);
       color: var(--text);
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       padding: 32px 16px;
       min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
     }
-    .container { width: 100%; max-width: 980px; }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      filter: blur(140px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.3;
+    }
+    body::before {
+      top: -120px;
+      left: -100px;
+      background: radial-gradient(circle, var(--primary), transparent 70%);
+    }
+    body::after {
+      bottom: -140px;
+      right: -100px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+    }
+    .container { width: 100%; max-width: 1020px; flex: 1; }
     .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
       flex-wrap: wrap;
       gap: 12px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      padding: 16px 22px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
     .top-bar h1 {
       margin: 0;
       font-size: 1.5rem;
+      font-weight: 800;
       letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #c7d2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #a78bfa;
     }
     .stats-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
       margin-bottom: 22px;
     }
     .stat-card {
-      background: rgba(18, 18, 22, 0.85);
+      background: var(--surface);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      padding: 16px;
-      border-radius: 14px;
-    }
-    .stat-label { color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat-value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
-    .card {
-      background: rgba(18, 18, 22, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      padding: 1.5rem;
+      padding: 18px 20px;
       border-radius: 16px;
-      margin-bottom: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.85rem; font-weight: 800; margin-top: 6px; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      padding: 1.6rem;
+      border-radius: 18px;
+      margin-bottom: 22px;
+      box-shadow: 0 15px 38px rgba(0, 0, 0, 0.55);
     }
     h2, h3 { margin-top: 0; font-weight: 700; letter-spacing: -0.01em; }
     input {
       width: 100%;
-      padding: 12px 14px;
+      padding: 13px 15px;
       margin: 6px 0 12px 0;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-light);
       color: var(--text);
       font-size: 14px;
       outline: none;
+      transition: all 0.2s ease;
     }
-    input:focus { border-color: var(--primary); }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
     .row input { flex: 1; min-width: 160px; }
     button {
-      padding: 11px 18px;
+      padding: 12px 20px;
       border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--primary), #1d4ed8);
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
       color: #fff;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 14px;
       cursor: pointer;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
       transition: opacity 0.2s, transform 0.1s;
     }
     button:hover { opacity: 0.92; }
-    button:active { transform: scale(0.99); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); padding: 7px 13px; font-size: 13px; }
+    button:active { transform: scale(0.985); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-danger:hover { background: var(--danger); color: #fff; }
-    .btn-unban { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); padding: 7px 13px; font-size: 13px; }
+    .btn-unban { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-unban:hover { background: #16a34a; color: #fff; }
-    .btn-secondary { background: var(--surface-light); border: 1px solid var(--border); color: var(--text); font-size: 13px; padding: 8px 14px; }
+    .btn-secondary { background: var(--surface-light); border: 1px solid var(--border); color: var(--text); box-shadow: none; font-size: 13px; padding: 9px 15px; }
     .error { color: #fca5a5; font-size: 13.5px; margin-top: 8px; }
     .ok { color: #86efac; font-size: 13.5px; margin-top: 8px; }
     .list-item {
       background: var(--surface-light);
       border: 1px solid var(--border);
-      padding: 14px 16px;
-      border-radius: 12px;
+      padding: 15px 18px;
+      border-radius: 13px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
@@ -113,14 +165,14 @@
     }
     .badge {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11.5px;
-      font-weight: 600;
+      font-weight: 700;
       margin-right: 6px;
     }
-    .badge-online { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
-    .badge-blackout { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-online { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-blackout { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-offline { background: rgba(161, 161, 170, 0.15); color: #d4d4d8; border: 1px solid rgba(161, 161, 170, 0.25); }
     .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .captures-grid {
@@ -130,7 +182,7 @@
     }
     .capture-card {
       background: var(--surface-light);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
       border: 1px solid var(--border);
     }
@@ -143,7 +195,7 @@
     }
     .capture-img {
       width: 100%;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       display: block;
       background: #000;
@@ -152,16 +204,35 @@
       margin-top: 10px;
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.6;
+    }
+    .spectro-footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0.85;
+    }
+    .spectro-tag {
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.12em;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- LOGIN ADMIN (Permite entrar pulsando Enter) -->
-    <form class="card" id="admin-login" style="max-width:400px; margin: 60px auto; text-align:center;" onsubmit="event.preventDefault(); adminLogin();">
+    <!-- LOGIN ADMIN -->
+    <form class="card" id="admin-login" style="max-width:410px; margin: 70px auto; text-align:center;" onsubmit="event.preventDefault(); adminLogin();">
       <h2>Panel de Administración</h2>
-      <p style="color:var(--muted); font-size:14px; margin-bottom:18px;">Control de accesos, capturas y seguridad IP</p>
+      <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">Control de accesos, capturas y seguridad IP</p>
       <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
       <button type="submit" style="width:100%;">Entrar al Panel</button>
       <div class="error" id="login-err"></div>
@@ -170,7 +241,10 @@
     <!-- PANEL PRINCIPAL -->
     <div id="admin-panel" style="display:none;">
       <div class="top-bar">
-        <h1>Control del Portal</h1>
+        <div>
+          <h1>Control del Portal</h1>
+          <span class="brand-pill">Creado por SPECTRO</span>
+        </div>
         <button class="btn-secondary" onclick="loadData()">↻ Actualizar datos</button>
       </div>
 
@@ -232,7 +306,35 @@
     </div>
   </div>
 
+  <!-- FIRMA -->
+  <footer class="spectro-footer">
+    Creado por <span class="spectro-tag">SPECTRO</span>
+  </footer>
+
   <script>
+    // Efecto máquina de escribir en el título de la pestaña
+    (function animateTabTitle() {
+      const fullText = "FUCK FEKAS";
+      let index = 0;
+      let isDeleting = false;
+
+      setInterval(() => {
+        if (!isDeleting) {
+          index++;
+          document.title = fullText.slice(0, index) + (index < fullText.length ? "|" : "");
+          if (index === fullText.length) {
+            isDeleting = true;
+          }
+        } else {
+          index--;
+          document.title = index > 0 ? fullText.slice(0, index) + "|" : "\u200E";
+          if (index === 0) {
+            isDeleting = false;
+          }
+        }
+      }, 260);
+    })();
+
     let savedPass = "";
 
     async function api(payload) {
@@ -288,7 +390,7 @@
           if (isOnline) {
             onlineCount++;
             badge = isBlack
-              ? `<span class="badge badge-blackout">Pantalla en negro</span>`
+              ? `<span class="badge badge-blackout">En otra pestaña</span>`
               : `<span class="badge badge-online">Conectado</span>`;
 
             capturesHtml += `
@@ -300,11 +402,12 @@
                 ${
                   info.snapshot
                     ? `<img class="capture-img" src="${info.snapshot}" alt="Captura de ${u.username}">`
-                    : `<div style="padding:45px 15px; text-align:center; background:#121216; border-radius:8px; color:var(--muted); font-size:13px;">Generando primera captura...</div>`
+                    : `<div style="padding:45px 15px; text-align:center; background:#121216; border-radius:9px; color:var(--muted); font-size:13px;">Generando primera captura...</div>`
                 }
                 <div class="capture-meta">
-                  <strong>Estado:</strong> ${info.state || "Activa"}  • 
+                  <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"}  • 
                   <strong>IP:</strong> ${u.lastIp || "-"}<br>
+                  <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
                   <strong>Vídeo:</strong> ${info.videoPos || "-"}  • 
                   <strong>Equipo:</strong> ${info.device || "-"}
                 </div>
@@ -319,8 +422,11 @@
                   ${badge}
                   <strong>${u.username}</strong> <span style="color:var(--muted);">(clave: ${u.password})</span>
                 </div>
-                <div style="font-size:13px; color:var(--muted); margin-top:5px;">
-                  Tiempo restante: ${minsLeft} min ${u.lastIp ? `• IP: ${u.lastIp}` : ""} ${isOnline ? `• ${info.device || ""}` : ""}
+                <div style="font-size:13px; color:var(--muted); margin-top:6px; line-height:1.5;">
+                  Tiempo restante: <strong>${minsLeft} min</strong>
+                  ${u.lastSeen ? ` • 🕒 Última conexión: <strong>${u.lastSeen}</strong>` : ""}
+                  ${u.lastLocation ? ` • 📍 <strong>${u.lastLocation}</strong>` : ""}
+                  ${u.lastIp ? ` (${u.lastIp})` : ""}
                 </div>
               </div>
               <button class="btn-danger" onclick="deleteUser('${u.username}')">Expulsar / Borrar</button>
@@ -331,7 +437,6 @@
         capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
       }
 
-      // Renderizar IPs bloqueadas
       const bans = data.bans || [];
       if (!bans.length) {
         bansBox.innerHTML = "<p style='color:var(--muted);'>No hay ninguna IP bloqueada actualmente.</p>";
@@ -339,7 +444,7 @@
         bansBox.innerHTML = bans.map(b => `
           <div class="list-item">
             <div>
-              <div><span class="badge badge-banned">Bloqueada</span> <strong>${b.ip}</strong></div>
+              <div><span class="badge badge-banned">Bloqueada</span> <strong>${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
               <div style="font-size:13px; color:var(--muted); margin-top:5px;">
                 Usuario infractor: <strong>${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
               </div>
@@ -349,7 +454,6 @@
         `).join("");
       }
 
-      // Actualizar contadores superiores
       document.getElementById("stat-users").textContent = data.users.length;
       document.getElementById("stat-online").textContent = onlineCount;
       document.getElementById("stat-bans").textContent = bans.length;
