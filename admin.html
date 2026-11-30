@@ -79,7 +79,6 @@
 
     .container { width: 100%; max-width: 1080px; flex: 1; }
 
-    /* BARRA SUPERIOR */
     .top-bar {
       position: relative;
       display: flex;
@@ -131,7 +130,6 @@
       flex-wrap: wrap;
     }
 
-    /* TARJETAS DE ESTADÍSTICAS */
     .stats-row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -166,7 +164,6 @@
       margin-top: 8px;
     }
 
-    /* TARJETAS DE SECCIÓN */
     .card {
       position: relative;
       background: var(--surface);
@@ -203,6 +200,14 @@
       color: #a5b4fc;
     }
     h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+    h4 {
+      margin: 18px 0 10px 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
 
     input[type="text"], input[type="password"], input[type="number"] {
       width: 100%;
@@ -224,14 +229,23 @@
       box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
       background: rgba(28, 30, 46, 0.95);
     }
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .row { display: flex; gap: 12px; flex-wrap: wrap; }
     .row input { flex: 1; min-width: 170px; }
 
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+      margin: 4px 0 16px 0;
+    }
     .checkbox-row {
       display: flex;
       align-items: center;
       gap: 11px;
-      margin: 4px 0 16px 0;
       padding: 11px 14px;
       border-radius: 12px;
       background: rgba(168, 85, 247, 0.08);
@@ -245,6 +259,15 @@
     .checkbox-row:hover {
       background: rgba(168, 85, 247, 0.14);
       border-color: rgba(168, 85, 247, 0.45);
+    }
+    .checkbox-row.cyan {
+      background: rgba(6, 182, 212, 0.08);
+      border-color: rgba(6, 182, 212, 0.28);
+      color: #a5f3fc;
+    }
+    .checkbox-row.cyan:hover {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.48);
     }
     .checkbox-row input[type="checkbox"] {
       width: 18px;
@@ -291,6 +314,26 @@
       font-size: 13px;
     }
     .btn-super:hover { background: #7e22ce; color: #fff; filter: none; }
+
+    .btn-unlimited {
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.38);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-unlimited:hover { background: #0891b2; color: #fff; filter: none; }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-warn:hover { background: #d97706; color: #fff; filter: none; }
 
     .btn-unban {
       background: rgba(34, 197, 94, 0.14);
@@ -360,8 +403,10 @@
     .badge-offline { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .badge-super { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .badge-unlimited { background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.45); }
+    .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-strike-zero { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
 
-    /* CAPTURAS EN VIVO */
     .captures-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -400,7 +445,6 @@
       line-height: 1.65;
     }
 
-    /* FIRMA SPECTRO */
     .spectro-footer {
       margin-top: 28px;
       font-size: 11.5px;
@@ -489,17 +533,23 @@
       <div class="card">
         <div class="section-head">
           <span class="step-num">02</span>
-          <h3>Crear Usuario Temporal</h3>
+          <h3>Crear Usuario</h3>
         </div>
         <div class="row">
           <input type="text" id="new-user" placeholder="Usuario">
           <input type="text" id="new-pass" placeholder="Contraseña">
           <input type="number" id="new-mins" placeholder="Minutos" value="60">
         </div>
-        <label class="checkbox-row">
-          <input type="checkbox" id="new-super">
-          <span>🛡️ Modo Super Administrador (Inmune a expulsiones, bloqueos por captura y baneo de IP)</span>
-        </label>
+        <div class="checkbox-grid">
+          <label class="checkbox-row cyan">
+            <input type="checkbox" id="new-unlimited" onchange="document.getElementById('new-mins').disabled = this.checked;">
+            <span>∞ Tiempo ilimitado (Acceso sin fecha de caducidad)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="new-super">
+            <span>🛡️ Modo Super Administrador (Inmune a expulsiones y baneos)</span>
+          </label>
+        </div>
         <button onclick="createUser()">Crear Acceso</button>
         <div id="user-msg"></div>
       </div>
@@ -528,8 +578,13 @@
       <div class="card">
         <div class="section-head">
           <span class="step-num">05</span>
-          <h3>IPs Bloqueadas (3 avisos de captura)</h3>
+          <h3>Strikes por Usuario e IPs Bloqueadas</h3>
         </div>
+        <h4>Historial de Strikes por Usuario</h4>
+        <div id="user-strikes-list">
+          <p style="color:var(--muted);">Cargando strikes...</p>
+        </div>
+        <h4>IPs Bloqueadas (3 avisos de captura)</h4>
         <div id="bans-list">
           <p style="color:var(--muted);">No hay ninguna IP bloqueada.</p>
         </div>
@@ -601,6 +656,7 @@
 
       const list = document.getElementById("users-list");
       const capturesBox = document.getElementById("captures-grid");
+      const userStrikesBox = document.getElementById("user-strikes-list");
       const bansBox = document.getElementById("bans-list");
 
       const now = Date.now();
@@ -610,15 +666,20 @@
       if (!data.users.length) {
         list.innerHTML = "<p style='color:var(--muted);'>No hay usuarios creados.</p>";
         capturesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios conectados.</p>";
+        userStrikesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios registrados.</p>";
       } else {
         list.innerHTML = data.users.map(u => {
-          const minsLeft = Math.max(0, Math.round((u.expiresAt - now) / 60000));
+          const isUnlimited = Boolean(u.isUnlimited || u.expiresAt === null);
+          const minsLeft = isUnlimited ? null : Math.max(0, Math.round((u.expiresAt - now) / 60000));
           const isOnline = u.activeToken && (now - u.lastPing < 45000);
           const info = u.screenInfo || {};
           const isBlack = info.state && info.state.includes("negro");
 
           const superBadge = u.isSuperAdmin
             ? `<span class="badge badge-super">🛡️ Super Admin</span>`
+            : "";
+          const unlimitedBadge = isUnlimited
+            ? `<span class="badge badge-unlimited">∞ Ilimitado</span>`
             : "";
 
           let badge = `<span class="badge badge-offline">Desconectado</span>`;
@@ -631,7 +692,7 @@
             capturesHtml += `
               <div class="capture-card">
                 <div class="capture-header">
-                  <div>${badge}${superBadge} <strong>${u.username}</strong></div>
+                  <div>${badge}${superBadge}${unlimitedBadge} <strong>${u.username}</strong></div>
                   <span style="font-family:'JetBrains Mono', monospace; color:var(--muted);">${info.capturedAt || "-"}</span>
                 </div>
                 ${
@@ -654,17 +715,20 @@
             <div class="list-item">
               <div style="flex:1; min-width:240px;">
                 <div>
-                  ${badge}${superBadge}
+                  ${badge}${superBadge}${unlimitedBadge}
                   <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
                 </div>
                 <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
-                  Tiempo restante: <strong style="color:#e2e8f0;">${minsLeft} min</strong>
+                  Tiempo restante: <strong style="color:${isUnlimited ? '#67e8f9' : '#e2e8f0'};">${isUnlimited ? '∞ Ilimitado' : minsLeft + ' min'}</strong>
                   ${u.lastSeen ? ` • 🕒 Última conexión: <strong style="color:#e2e8f0;">${u.lastSeen}</strong>` : ""}
                   ${u.lastLocation ? ` • 📍 <strong style="color:#e2e8f0;">${u.lastLocation}</strong>` : ""}
                   ${u.lastIp ? ` <span style="font-family:'JetBrains Mono', monospace;">(${u.lastIp})</span>` : ""}
                 </div>
               </div>
               <div class="user-actions">
+                <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
+                  ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
+                </button>
                 <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
                   ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
                 </button>
@@ -675,6 +739,42 @@
         }).join("");
 
         capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
+
+        // Strikes individuales por usuario con botón para quitar 1 o limpiar todos
+        userStrikesBox.innerHTML = data.users.map(u => {
+          const strikeCount = u.strikes || 0;
+          let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
+          if (u.isSuperAdmin) {
+            strikeBadge = `<span class="badge badge-super">🛡️ Inmune</span>`;
+          } else if (strikeCount >= 3) {
+            strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Baneado)</span>`;
+          } else if (strikeCount > 0) {
+            strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
+          }
+
+          return `
+            <div class="list-item">
+              <div>
+                <div>
+                  ${strikeBadge}
+                  <strong style="font-size:14.5px;">${u.username}</strong>
+                  ${u.lastIp ? `<span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12.5px;"> • IP: ${u.lastIp}</span>` : ""}
+                </div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:5px;">
+                  ${strikeCount > 0
+                    ? `Última infracción: <strong style="color:#e2e8f0;">${u.lastStrikeAt || u.lastSeen || "Registrada"}</strong> • 📍 ${u.lastLocation || "Ubicación desconocida"}`
+                    : "Sin infracciones registradas."}
+                </div>
+              </div>
+              ${strikeCount > 0
+                ? `<div class="user-actions">
+                     <button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>
+                     <button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Quitar Todos (0/3)</button>
+                   </div>`
+                : ""}
+            </div>
+          `;
+        }).join("");
       }
 
       const bans = data.bans || [];
@@ -717,19 +817,20 @@
       const username = document.getElementById("new-user").value.trim();
       const password = document.getElementById("new-pass").value.trim();
       const minutes = parseInt(document.getElementById("new-mins").value, 10) || 60;
+      const isUnlimited = document.getElementById("new-unlimited").checked;
       const isSuperAdmin = document.getElementById("new-super").checked;
       const msg = document.getElementById("user-msg");
       if (!username || !password) return;
 
       try {
-        await api({ action: "admin_create_user", username, password, minutes, isSuperAdmin });
+        await api({ action: "admin_create_user", username, password, minutes, isUnlimited, isSuperAdmin });
         document.getElementById("new-user").value = "";
         document.getElementById("new-pass").value = "";
+        document.getElementById("new-unlimited").checked = false;
+        document.getElementById("new-mins").disabled = false;
         document.getElementById("new-super").checked = false;
         msg.className = "ok";
-        msg.textContent = isSuperAdmin
-          ? "Usuario Super Administrador creado correctamente."
-          : "Usuario creado correctamente.";
+        msg.textContent = "Usuario creado correctamente.";
         loadData();
       } catch (e) {
         msg.className = "error";
@@ -737,8 +838,23 @@
       }
     }
 
+    async function toggleUnlimited(username) {
+      await api({ action: "admin_toggle_unlimited", username });
+      loadData();
+    }
+
     async function toggleSuperAdmin(username) {
       await api({ action: "admin_toggle_super", username });
+      loadData();
+    }
+
+    async function removeOneStrike(username) {
+      await api({ action: "admin_remove_strike", username });
+      loadData();
+    }
+
+    async function resetUserStrikes(username) {
+      await api({ action: "admin_reset_user_strikes", username });
       loadData();
     }
 
