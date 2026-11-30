@@ -48,7 +48,6 @@ export async function onRequestPost(context) {
       const { username, password, deviceId } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
 
-      // Si existe y es Super Administrador, ignorar cualquier baneo de IP
       const isSuperAdmin = Boolean(user && user.isSuperAdmin);
 
       if (!isSuperAdmin) {
@@ -63,7 +62,9 @@ export async function onRequestPost(context) {
       }
 
       const now = Date.now();
-      if (now > user.expiresAt) {
+      const isUnlimited = Boolean(user.isUnlimited || user.expiresAt === null);
+
+      if (!isUnlimited && now > user.expiresAt) {
         await store.delete(`user:${username}`);
         return Response.json({ error: "Tu acceso ha caducado." }, { status: 403 });
       }
@@ -101,7 +102,8 @@ export async function onRequestPost(context) {
 
       return Response.json({
         token,
-        expiresAt: user.expiresAt,
+        expiresAt: isUnlimited ? null : user.expiresAt,
+        isUnlimited,
         videoUrl: config.videoUrl,
         strikes: strikeData.count,
         isSuperAdmin
@@ -112,8 +114,13 @@ export async function onRequestPost(context) {
       const { username, token, deviceId, screenInfo } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
 
-      if (!user || Date.now() > user.expiresAt) {
-        if (user) await store.delete(`user:${username}`);
+      if (!user) {
+        return Response.json({ valid: false, reason: "Tu cuenta ha sido eliminada." }, { status: 403 });
+      }
+
+      const isUnlimited = Boolean(user.isUnlimited || user.expiresAt === null);
+      if (!isUnlimited && Date.now() > user.expiresAt) {
+        await store.delete(`user:${username}`);
         return Response.json({ valid: false, reason: "Tu tiempo de acceso ha caducado." }, { status: 403 });
       }
 
@@ -137,30 +144,40 @@ export async function onRequestPost(context) {
         user.screenInfo = screenInfo;
       }
       await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ valid: true, isSuperAdmin: Boolean(user.isSuperAdmin) });
+      return Response.json({
+        valid: true,
+        isSuperAdmin: Boolean(user.isSuperAdmin),
+        isUnlimited,
+        expiresAt: isUnlimited ? null : user.expiresAt
+      });
     }
 
-    // Registrar intento de captura (strike) y banear IP al llegar a 3 (inmune si es Super Admin)
+    // Registrar intento de captura (strike) por usuario e IP
     if (action === "strike") {
       const { username, token } = body;
+      const strikeKey = `strikes:${clientIp}`;
+      const current = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
+      const newCount = current.count + 1;
+      const formattedNow = getFormattedNow();
 
       if (username) {
         const user = await store.get(`user:${username}`, { type: "json" });
         if (user && user.isSuperAdmin) {
           return Response.json({ banned: false, immune: true, strikes: 0, ip: clientIp });
         }
-        if (user && (!token || user.activeToken === token)) {
-          user.activeToken = null;
+        if (user) {
+          user.strikes = (user.strikes || 0) + 1;
+          user.lastStrikeAt = formattedNow;
+          user.lastIp = clientIp;
           user.lastLocation = clientLocation;
-          user.lastSeen = getFormattedNow();
-          user.lastPing = 0;
+          user.lastSeen = formattedNow;
+          if (!token || user.activeToken === token) {
+            user.activeToken = null;
+            user.lastPing = 0;
+          }
           await store.put(`user:${username}`, JSON.stringify(user));
         }
       }
-
-      const strikeKey = `strikes:${clientIp}`;
-      const current = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
-      const newCount = current.count + 1;
 
       if (newCount >= 3) {
         await store.put(
@@ -170,7 +187,7 @@ export async function onRequestPost(context) {
             location: clientLocation,
             username: username || "Desconocido",
             reason: "3 intentos de captura / salida de pantalla",
-            bannedAt: getFormattedNow()
+            bannedAt: formattedNow
           })
         );
         await store.delete(strikeKey);
@@ -178,7 +195,13 @@ export async function onRequestPost(context) {
       } else {
         await store.put(
           strikeKey,
-          JSON.stringify({ count: newCount, lastUser: username || "Desconocido", updatedAt: Date.now() })
+          JSON.stringify({
+            ip: clientIp,
+            location: clientLocation,
+            count: newCount,
+            lastUser: username || "Desconocido",
+            updatedAt: formattedNow
+          })
         );
         return Response.json({ banned: false, strikes: newCount, ip: clientIp });
       }
@@ -219,7 +242,14 @@ export async function onRequestPost(context) {
         if (b) bans.push(b);
       }
 
-      return Response.json({ videoUrl: config.videoUrl, users, bans });
+      const listStrikes = await store.list({ prefix: "strikes:" });
+      const strikes = [];
+      for (const item of listStrikes.keys) {
+        const s = await store.get(item.name, { type: "json" });
+        if (s) strikes.push({ ip: item.name.replace("strikes:", ""), ...s });
+      }
+
+      return Response.json({ videoUrl: config.videoUrl, users, bans, strikes });
     }
 
     if (action === "admin_set_video") {
@@ -228,11 +258,14 @@ export async function onRequestPost(context) {
     }
 
     if (action === "admin_create_user") {
-      const { username, password, minutes, isSuperAdmin } = body;
+      const { username, password, minutes, isSuperAdmin, isUnlimited } = body;
+      const unlimited = Boolean(isUnlimited);
       await store.put(`user:${username}`, JSON.stringify({
         password,
         isSuperAdmin: Boolean(isSuperAdmin),
-        expiresAt: Date.now() + minutes * 60 * 1000,
+        isUnlimited: unlimited,
+        strikes: 0,
+        expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
         activeToken: null,
         deviceId: null,
         lastIp: null,
@@ -242,6 +275,19 @@ export async function onRequestPost(context) {
         screenInfo: null
       }));
       return Response.json({ ok: true });
+    }
+
+    if (action === "admin_toggle_unlimited") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      const nextUnlimited = !(user.isUnlimited || user.expiresAt === null);
+      user.isUnlimited = nextUnlimited;
+      user.expiresAt = nextUnlimited ? null : Date.now() + 60 * 60 * 1000;
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, isUnlimited: nextUnlimited });
     }
 
     if (action === "admin_toggle_super") {
@@ -255,12 +301,73 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
+    // Quitar 1 strike individual a un usuario (y desbanear IP si baja de 3)
+    if (action === "admin_remove_strike") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+
+      const nextStrikes = Math.max(0, (user.strikes || 0) - 1);
+      user.strikes = nextStrikes;
+      if (nextStrikes === 0) {
+        user.lastStrikeAt = null;
+      }
+
+      if (user.lastIp) {
+        await store.delete(`ban:${user.lastIp}`);
+        if (nextStrikes === 0) {
+          await store.delete(`strikes:${user.lastIp}`);
+        } else {
+          await store.put(
+            `strikes:${user.lastIp}`,
+            JSON.stringify({
+              ip: user.lastIp,
+              location: user.lastLocation || "Ubicación desconocida",
+              count: nextStrikes,
+              lastUser: username,
+              updatedAt: getFormattedNow()
+            })
+          );
+        }
+      }
+
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, strikes: nextStrikes });
+    }
+
+    // Limpiar todos los strikes de un usuario (y desbanear su IP)
+    if (action === "admin_reset_user_strikes") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (user) {
+        user.strikes = 0;
+        user.lastStrikeAt = null;
+        if (user.lastIp) {
+          await store.delete(`strikes:${user.lastIp}`);
+          await store.delete(`ban:${user.lastIp}`);
+        }
+        await store.put(`user:${username}`, JSON.stringify(user));
+      }
+      return Response.json({ ok: true });
+    }
+
     if (action === "admin_delete_user") {
       await store.delete(`user:${body.username}`);
       return Response.json({ ok: true });
     }
 
     if (action === "admin_unban_ip") {
+      const banData = await store.get(`ban:${body.ip}`, { type: "json" });
+      if (banData && banData.username) {
+        const user = await store.get(`user:${banData.username}`, { type: "json" });
+        if (user) {
+          user.strikes = 0;
+          user.lastStrikeAt = null;
+          await store.put(`user:${banData.username}`, JSON.stringify(user));
+        }
+      }
       await store.delete(`ban:${body.ip}`);
       await store.delete(`strikes:${body.ip}`);
       return Response.json({ ok: true });
