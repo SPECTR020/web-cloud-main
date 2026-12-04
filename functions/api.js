@@ -89,6 +89,7 @@ export async function onRequestPost(context) {
       user.lastSeen = formattedNow;
       user.lastPing = now;
       user.sessionStartedAt = now;
+      user.screenShareStatus = "none";
       user.screenInfo = {
         state: isSuperAdmin ? "Super Admin (Sin restricciones)" : "Viendo pantalla activa",
         videoPos: "Iniciando...",
@@ -149,7 +150,6 @@ export async function onRequestPost(context) {
       }
       await store.put(`user:${username}`, JSON.stringify(user));
 
-      // Comprobar si algún admin está mirando en tiempo real ahora mismo
       const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
       const isLiveStreaming = Date.now() < adminWatchUntil;
 
@@ -158,15 +158,27 @@ export async function onRequestPost(context) {
         isSuperAdmin: Boolean(user.isSuperAdmin),
         isUnlimited,
         expiresAt: isUnlimited ? null : user.expiresAt,
-        liveStream: isLiveStreaming
+        liveStream: isLiveStreaming,
+        screenShareStatus: user.screenShareStatus || "none"
       });
     }
 
-    // Canal rápido de fotogramas en tiempo real (solo activo cuando el admin mira)
+    // Actualizar estado cuando el usuario acepta, rechaza o detiene compartir pantalla completa
+    if (action === "screen_share_response") {
+      const { username, token, status } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (user && user.activeToken === token) {
+        user.screenShareStatus = status; // "active" | "rejected" | "none"
+        await store.put(`user:${username}`, JSON.stringify(user));
+      }
+      return Response.json({ ok: true });
+    }
+
+    // Canal rápido de fotogramas en tiempo real (pestaña o pantalla completa)
     if (action === "live_frame") {
-      const { username, token, frame, videoPos, state, capturedAt } = body;
+      const { username, token, frame, videoPos, state, capturedAt, isFullScreen } = body;
       const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
-      if (Date.now() > adminWatchUntil) {
+      if (Date.now() > adminWatchUntil && !isFullScreen) {
         return Response.json({ ok: true, liveStream: false });
       }
 
@@ -177,6 +189,7 @@ export async function onRequestPost(context) {
             frame,
             videoPos: videoPos || "-",
             state: state || "En directo",
+            isFullScreen: Boolean(isFullScreen),
             capturedAt: capturedAt || new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
             updatedAt: Date.now()
           }),
@@ -184,7 +197,7 @@ export async function onRequestPost(context) {
         );
       }
 
-      return Response.json({ ok: true, liveStream: true });
+      return Response.json({ ok: true, liveStream: Date.now() < adminWatchUntil });
     }
 
     // Registrar intento de captura (strike) por usuario e IP
@@ -206,6 +219,7 @@ export async function onRequestPost(context) {
           user.lastIp = clientIp;
           user.lastLocation = clientLocation;
           user.lastSeen = formattedNow;
+          user.screenShareStatus = "none";
           if (!token || user.activeToken === token) {
             user.activeToken = null;
             user.lastPing = 0;
@@ -250,6 +264,7 @@ export async function onRequestPost(context) {
         user.lastLocation = clientLocation;
         user.lastSeen = getFormattedNow();
         user.lastPing = 0;
+        user.screenShareStatus = "none";
         await store.put(`user:${username}`, JSON.stringify(user));
       }
       await store.delete(`live:${username}`);
@@ -261,10 +276,21 @@ export async function onRequestPost(context) {
       return Response.json({ error: "Contraseña de administrador incorrecta." }, { status: 401 });
     }
 
+    // Solicitar o detener pantalla completa de un usuario concreto
+    if (action === "admin_request_screen") {
+      const { username, mode } = body; // mode: "requested" | "none"
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      user.screenShareStatus = mode === "requested" ? "requested" : "none";
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, screenShareStatus: user.screenShareStatus });
+    }
+
     // Endpoint ultra rápido para leer el stream en tiempo real desde admin.html
     if (action === "admin_live_poll") {
       const { usernames } = body;
-      // Mantener encendido el modo directo durante 25 segundos más
       await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
 
       const streams = {};
@@ -282,7 +308,6 @@ export async function onRequestPost(context) {
     }
 
     if (action === "admin_get") {
-      // Activar transmisión en tiempo real al abrir/actualizar el panel
       await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
 
       const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
@@ -323,6 +348,7 @@ export async function onRequestPost(context) {
         password,
         isSuperAdmin: Boolean(isSuperAdmin),
         isUnlimited: unlimited,
+        screenShareStatus: "none",
         strikes: 0,
         expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
         activeToken: null,
@@ -360,7 +386,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
-    // Añadir 1 strike manualmente a un usuario
     if (action === "admin_add_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -391,6 +416,7 @@ export async function onRequestPost(context) {
           await store.delete(`strikes:${user.lastIp}`);
           user.activeToken = null;
           user.lastPing = 0;
+          user.screenShareStatus = "none";
         } else {
           await store.put(
             `strikes:${user.lastIp}`,
@@ -409,7 +435,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, strikes: nextStrikes });
     }
 
-    // Quitar 1 strike individual a un usuario
     if (action === "admin_remove_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -445,7 +470,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, strikes: nextStrikes });
     }
 
-    // Limpiar todos los strikes de un usuario
     if (action === "admin_reset_user_strikes") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
