@@ -325,6 +325,16 @@
     }
     .btn-unlimited:hover { background: #0891b2; color: #fff; filter: none; }
 
+    .btn-screen {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-screen:hover { background: #2563eb; color: #fff; filter: none; }
+
     .btn-warn {
       background: rgba(245, 158, 11, 0.14);
       color: #fcd34d;
@@ -404,6 +414,7 @@
     .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .badge-super { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
     .badge-unlimited { background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.45); }
+    .badge-fullscreen { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.5); }
     .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .badge-strike-zero { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
 
@@ -676,7 +687,7 @@
         await loadData();
         document.getElementById("admin-login").style.display = "none";
         document.getElementById("admin-panel").style.display = "block";
-        setInterval(loadData, 15000);
+        setInterval(loadData, 10000);
         startLivePoll();
       } catch (e) {
         err.textContent = e.message;
@@ -711,7 +722,6 @@
       }
     }
 
-    // Actualiza en tiempo real las imágenes y tiempos de los usuarios conectados sin reconstruir todo el DOM
     async function pollLiveStreams() {
       if (!liveEnabled || document.hidden || isPollingLive || !onlineUsernames.length) return;
       isPollingLive = true;
@@ -727,6 +737,7 @@
           const placeholderEl = document.getElementById(`live-placeholder-${username}`);
           const timeEl = document.getElementById(`live-time-${username}`);
           const posEl = document.getElementById(`live-pos-${username}`);
+          const modeBadgeEl = document.getElementById(`live-mode-${username}`);
 
           if (live.frame) {
             if (imgEl) {
@@ -742,6 +753,11 @@
           }
           if (posEl && live.videoPos) {
             posEl.textContent = live.videoPos;
+          }
+          if (modeBadgeEl) {
+            modeBadgeEl.innerHTML = live.isFullScreen
+              ? `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`
+              : "";
           }
         }
         document.getElementById("last-refresh").textContent = "En vivo: " + new Date().toLocaleTimeString("es-ES");
@@ -778,6 +794,7 @@
           const isOnline = u.activeToken && (now - u.lastPing < 45000);
           const info = u.screenInfo || {};
           const isBlack = info.state && info.state.includes("negro");
+          const shareState = u.screenShareStatus || "none";
 
           const superBadge = u.isSuperAdmin
             ? `<span class="badge badge-super">🛡️ Super Admin</span>`
@@ -785,6 +802,15 @@
           const unlimitedBadge = isUnlimited
             ? `<span class="badge badge-unlimited">∞ Ilimitado</span>`
             : "";
+
+          let shareBadge = "";
+          if (shareState === "requested") {
+            shareBadge = `<span class="badge badge-blackout">⏳ Pidiendo pantalla...</span>`;
+          } else if (shareState === "active") {
+            shareBadge = `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`;
+          } else if (shareState === "rejected") {
+            shareBadge = `<span class="badge badge-banned">❌ Pantalla rechazada</span>`;
+          }
 
           let badge = `<span class="badge badge-offline">Desconectado</span>`;
           if (isOnline) {
@@ -794,11 +820,22 @@
               ? `<span class="badge badge-blackout">En otra pestaña</span>`
               : `<span class="badge badge-online">Conectado</span>`;
 
+            const screenBtnCard = shareState === "active" || shareState === "requested"
+              ? `<button class="btn-warn" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+              : `<button class="btn-screen" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`;
+
             capturesHtml += `
               <div class="capture-card">
                 <div class="capture-header">
-                  <div>${badge}${superBadge}${unlimitedBadge} <strong>${u.username}</strong></div>
-                  <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
+                  <div>
+                    ${badge}${superBadge}${unlimitedBadge}
+                    <span id="live-mode-${u.username}">${shareState === "active" ? '<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>' : ""}</span>
+                    <strong>${u.username}</strong>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    ${screenBtnCard}
+                    <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
+                  </div>
                 </div>
                 <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
                 <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
@@ -813,11 +850,17 @@
             `;
           }
 
+          const screenBtnList = isOnline
+            ? (shareState === "active" || shareState === "requested"
+                ? `<button class="btn-warn" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+                : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`)
+            : "";
+
           return `
             <div class="list-item">
               <div style="flex:1; min-width:240px;">
                 <div>
-                  ${badge}${superBadge}${unlimitedBadge}
+                  ${badge}${superBadge}${unlimitedBadge}${shareBadge}
                   <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
                 </div>
                 <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
@@ -828,6 +871,7 @@
                 </div>
               </div>
               <div class="user-actions">
+                ${screenBtnList}
                 <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
                   ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
                 </button>
@@ -908,6 +952,11 @@
       if (!onlineUsernames.length) {
         document.getElementById("last-refresh").textContent = "Actualizado: " + new Date().toLocaleTimeString("es-ES");
       }
+    }
+
+    async function requestFullScreen(username, mode) {
+      await api({ action: "admin_request_screen", username, mode });
+      loadData();
     }
 
     async function saveVideo() {
