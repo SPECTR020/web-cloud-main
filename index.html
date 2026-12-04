@@ -502,6 +502,9 @@
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
+    let liveStreamInterval = null;
+    let isLiveStreaming = false;
+    let isSendingFrame = false;
     let firstPingTimeout = null;
     let blurCheckTimeout = null;
     let isBlackout = false;
@@ -551,6 +554,7 @@
 
       isClosingSession = true;
       isBlackout = true;
+      stopLiveStreamLoop();
       clearTimeout(blurCheckTimeout);
 
       const wrapper = document.getElementById("video-container");
@@ -822,7 +826,7 @@
       }, 3500);
     }
 
-    function capturePageView() {
+    function capturePageView(quality = 0.45) {
       try {
         const canvas = document.createElement("canvas");
         canvas.width = 480;
@@ -847,7 +851,7 @@
           ctx.fillStyle = "#fbbf24";
           ctx.font = "bold 14px sans-serif";
           ctx.fillText("PESTANA EN SEGUNDO PLANO (Pausado)", vx + 95, vy + 115);
-          return canvas.toDataURL("image/jpeg", 0.5);
+          return canvas.toDataURL("image/jpeg", quality);
         }
 
         const vid = document.querySelector("#video-container video");
@@ -880,13 +884,13 @@
         const posY = vy + (vh * (wmTop / 100));
         ctx.fillText(`Usuario: ${currentUser}`, posX, posY);
 
-        return canvas.toDataURL("image/jpeg", 0.5);
+        return canvas.toDataURL("image/jpeg", quality);
       } catch (e) {
         return null;
       }
     }
 
-    function getScreenStatus() {
+    function getScreenStatus(includeSnapshot = true) {
       const vid = document.querySelector("#video-container video");
       const isMobile = /Mobi|Android|iPhone/i.test(navigator.userAgent);
       const device = isMobile ? "Móvil" : "PC";
@@ -910,8 +914,52 @@
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
-        snapshot: capturePageView()
+        snapshot: includeSnapshot ? capturePageView(0.45) : null
       };
+    }
+
+    // Bucle rápido de transmisión en tiempo real cuando el admin está mirando
+    function startLiveStreamLoop() {
+      if (isLiveStreaming) return;
+      isLiveStreaming = true;
+      sendLiveFrame();
+      liveStreamInterval = setInterval(sendLiveFrame, 650);
+    }
+
+    function stopLiveStreamLoop() {
+      isLiveStreaming = false;
+      if (liveStreamInterval) {
+        clearInterval(liveStreamInterval);
+        liveStreamInterval = null;
+      }
+    }
+
+    async function sendLiveFrame() {
+      if (!isLiveStreaming || !currentUser || !currentToken || isClosingSession || isSendingFrame) return;
+      isSendingFrame = true;
+      try {
+        const status = getScreenStatus(true);
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "live_frame",
+            username: currentUser,
+            token: currentToken,
+            frame: status.snapshot,
+            videoPos: status.videoPos,
+            state: status.state,
+            capturedAt: status.capturedAt
+          })
+        });
+        const data = await res.json();
+        if (!data.liveStream) {
+          stopLiveStreamLoop();
+        }
+      } catch (e) {
+      } finally {
+        isSendingFrame = false;
+      }
     }
 
     async function sendHeartbeat() {
@@ -925,7 +973,7 @@
             username: currentUser,
             token: currentToken,
             deviceId: deviceId,
-            screenInfo: getScreenStatus()
+            screenInfo: getScreenStatus(!isLiveStreaming)
           })
         });
         const data = await res.json();
@@ -935,7 +983,12 @@
           return;
         }
 
-        // Actualizar modo ilimitado en tiempo real
+        if (data.liveStream) {
+          startLiveStreamLoop();
+        } else {
+          stopLiveStreamLoop();
+        }
+
         isUnlimitedUser = Boolean(data.isUnlimited);
         if (!isUnlimitedUser && data.expiresAt) {
           expiresAt = data.expiresAt;
@@ -953,7 +1006,7 @@
     }
 
     function startChecks() {
-      firstPingTimeout = setTimeout(sendHeartbeat, 4000);
+      firstPingTimeout = setTimeout(sendHeartbeat, 1500);
 
       timerInterval = setInterval(() => {
         if (isClosingSession) return;
@@ -971,10 +1024,11 @@
         document.getElementById("timer").textContent = `Tiempo restante: ${mins}:${secs}`;
       }, 1000);
 
-      pingInterval = setInterval(sendHeartbeat, 20000);
+      pingInterval = setInterval(sendHeartbeat, 15000);
     }
 
     function kickUser(reason) {
+      stopLiveStreamLoop();
       clearTimeout(firstPingTimeout);
       clearInterval(timerInterval);
       clearInterval(pingInterval);
