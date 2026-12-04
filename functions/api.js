@@ -301,6 +301,55 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
+    // Añadir 1 strike manualmente a un usuario (si llega a 3 banea su IP y cierra su sesión)
+    if (action === "admin_add_strike") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      if (user.isSuperAdmin) {
+        return Response.json({ error: "No se pueden poner strikes a un Super Admin." }, { status: 400 });
+      }
+
+      const formattedNow = getFormattedNow();
+      const nextStrikes = Math.min(3, (user.strikes || 0) + 1);
+      user.strikes = nextStrikes;
+      user.lastStrikeAt = `${formattedNow} (Manual por Admin)`;
+
+      if (user.lastIp) {
+        if (nextStrikes >= 3) {
+          await store.put(
+            `ban:${user.lastIp}`,
+            JSON.stringify({
+              ip: user.lastIp,
+              location: user.lastLocation || "Ubicación desconocida",
+              username,
+              reason: "3 strikes alcanzados (aplicado por admin)",
+              bannedAt: formattedNow
+            })
+          );
+          await store.delete(`strikes:${user.lastIp}`);
+          user.activeToken = null;
+          user.lastPing = 0;
+        } else {
+          await store.put(
+            `strikes:${user.lastIp}`,
+            JSON.stringify({
+              ip: user.lastIp,
+              location: user.lastLocation || "Ubicación desconocida",
+              count: nextStrikes,
+              lastUser: username,
+              updatedAt: formattedNow
+            })
+          );
+        }
+      }
+
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, strikes: nextStrikes });
+    }
+
     // Quitar 1 strike individual a un usuario (y desbanear IP si baja de 3)
     if (action === "admin_remove_strike") {
       const { username } = body;
