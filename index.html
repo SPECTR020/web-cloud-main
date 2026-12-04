@@ -344,6 +344,53 @@
       visibility: hidden !important;
     }
 
+    /* MODAL SOLICITUD DE PANTALLA COMPLETA */
+    #screen-share-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 4, 7, 0.85);
+      backdrop-filter: blur(14px);
+      z-index: 9500;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-box {
+      background: #0f111a;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-radius: 22px;
+      max-width: 440px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+    .modal-box h3 {
+      margin: 0 0 10px 0;
+      font-size: 1.35rem;
+      color: #f8fafc;
+    }
+    .modal-box p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      margin: 0 0 20px 0;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .modal-actions button {
+      margin-top: 0;
+    }
+    .btn-decline {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      box-shadow: none;
+    }
+
     #caught-message {
       display: none;
       position: fixed;
@@ -408,6 +455,19 @@
   <div class="bg-grid"></div>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
+
+  <!-- MODAL DE SOLICITUD DE PANTALLA COMPLETA -->
+  <div id="screen-share-modal">
+    <div class="modal-box">
+      <div style="font-size:2.2rem; margin-bottom:10px;">🖥️</div>
+      <h3>Solicitud de Verificación</h3>
+      <p>El administrador ha solicitado ver tu <strong>pantalla completa en tiempo real</strong> para verificar la sesión.</p>
+      <div class="modal-actions">
+        <button class="btn-decline" onclick="declineFullScreenShare()">Rechazar</button>
+        <button onclick="acceptFullScreenShare()">Compartir Pantalla</button>
+      </div>
+    </div>
+  </div>
 
   <!-- PANTALLA NEGRA CON AVISO Y CONTADOR DE STRIKES -->
   <div id="caught-message">
@@ -515,6 +575,12 @@
     let isLoggingIn = false;
     let isIpBanned = false;
 
+    // Variables para compartir pantalla completa bajo solicitud
+    let desktopStream = null;
+    let desktopVideoEl = null;
+    let isPromptingScreenShare = false;
+    let lastHandledShareState = "none";
+
     function showBannedState(msg) {
       isIpBanned = true;
       const err = document.getElementById("error-msg");
@@ -549,11 +615,12 @@
     })();
 
     async function triggerBlackoutAndKick() {
-      if (isSuperAdminUser) return;
+      if (isSuperAdminUser || isPromptingScreenShare) return;
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
 
       isClosingSession = true;
       isBlackout = true;
+      stopDesktopShare(false);
       stopLiveStreamLoop();
       clearTimeout(blurCheckTimeout);
 
@@ -569,6 +636,7 @@
         wrapper.innerHTML = "";
       }
       document.getElementById("player-box").style.display = "none";
+      document.getElementById("screen-share-modal").style.display = "none";
 
       const msgBox = document.getElementById("caught-message");
       const strikeInfo = document.getElementById("caught-strike-info");
@@ -649,7 +717,7 @@
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (!protectionActive || isClosingSession || isSuperAdminUser) return;
+      if (!protectionActive || isClosingSession || isSuperAdminUser || isPromptingScreenShare || desktopStream) return;
       const wrapper = document.getElementById("video-container");
       if (!wrapper) return;
       const vid = wrapper.querySelector("video");
@@ -666,7 +734,7 @@
     });
 
     window.addEventListener("blur", () => {
-      if (!protectionActive || isClosingSession || isSuperAdminUser) return;
+      if (!protectionActive || isClosingSession || isSuperAdminUser || isPromptingScreenShare || desktopStream) return;
       clearTimeout(blurCheckTimeout);
       blurCheckTimeout = setTimeout(() => {
         if (!document.hidden && !document.hasFocus()) {
@@ -689,6 +757,73 @@
         navigator.sendBeacon("/api", new Blob([payload], { type: "application/json" }));
       }
     });
+
+    // --- FUNCIONES DE PANTALLA COMPLETA BAJO SOLICITUD ---
+    async function notifyShareStatus(status) {
+      if (!currentUser || !currentToken) return;
+      try {
+        await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "screen_share_response",
+            username: currentUser,
+            token: currentToken,
+            status
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function acceptFullScreenShare() {
+      document.getElementById("screen-share-modal").style.display = "none";
+      isPromptingScreenShare = true;
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { cursor: "always" },
+          audio: false
+        });
+        desktopStream = stream;
+        desktopVideoEl = document.createElement("video");
+        desktopVideoEl.srcObject = stream;
+        desktopVideoEl.muted = true;
+        await desktopVideoEl.play();
+
+        lastHandledShareState = "active";
+        await notifyShareStatus("active");
+        startLiveStreamLoop();
+
+        // Si el usuario pulsa "Dejar de compartir" en la barra flotante del navegador
+        stream.getVideoTracks()[0].addEventListener("ended", () => {
+          stopDesktopShare(true);
+        });
+      } catch (e) {
+        lastHandledShareState = "rejected";
+        await notifyShareStatus("rejected");
+      } finally {
+        setTimeout(() => {
+          isPromptingScreenShare = false;
+        }, 600);
+      }
+    }
+
+    async function declineFullScreenShare() {
+      document.getElementById("screen-share-modal").style.display = "none";
+      lastHandledShareState = "rejected";
+      await notifyShareStatus("rejected");
+    }
+
+    function stopDesktopShare(notifyServer = true) {
+      if (desktopStream) {
+        desktopStream.getTracks().forEach(t => t.stop());
+        desktopStream = null;
+      }
+      desktopVideoEl = null;
+      if (notifyServer) {
+        lastHandledShareState = "none";
+        notifyShareStatus("none");
+      }
+    }
 
     async function login() {
       if (isLoggingIn) return;
@@ -828,6 +963,16 @@
 
     function capturePageView(quality = 0.45) {
       try {
+        // Si el usuario aceptó compartir su pantalla completa, capturamos directamente su escritorio
+        if (desktopStream && desktopVideoEl && desktopVideoEl.readyState >= 2) {
+          const dCanvas = document.createElement("canvas");
+          dCanvas.width = 640;
+          dCanvas.height = 360;
+          const dCtx = dCanvas.getContext("2d");
+          dCtx.drawImage(desktopVideoEl, 0, 0, dCanvas.width, dCanvas.height);
+          return dCanvas.toDataURL("image/jpeg", 0.55);
+        }
+
         const canvas = document.createElement("canvas");
         canvas.width = 480;
         canvas.height = 285;
@@ -906,11 +1051,13 @@
       const nowTime = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
       return {
-        state: isSuperAdminUser
-          ? "Super Admin (Sin restricciones)"
-          : isBlackout
-            ? "En otra pestaña (pausado)"
-            : "Viendo pantalla activa",
+        state: desktopStream
+          ? "Compartiendo pantalla completa"
+          : isSuperAdminUser
+            ? "Super Admin (Sin restricciones)"
+            : isBlackout
+              ? "En otra pestaña (pausado)"
+              : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
@@ -918,7 +1065,6 @@
       };
     }
 
-    // Bucle rápido de transmisión en tiempo real cuando el admin está mirando
     function startLiveStreamLoop() {
       if (isLiveStreaming) return;
       isLiveStreaming = true;
@@ -927,6 +1073,7 @@
     }
 
     function stopLiveStreamLoop() {
+      if (desktopStream) return;
       isLiveStreaming = false;
       if (liveStreamInterval) {
         clearInterval(liveStreamInterval);
@@ -949,11 +1096,12 @@
             frame: status.snapshot,
             videoPos: status.videoPos,
             state: status.state,
+            isFullScreen: Boolean(desktopStream),
             capturedAt: status.capturedAt
           })
         });
         const data = await res.json();
-        if (!data.liveStream) {
+        if (!data.liveStream && !desktopStream) {
           stopLiveStreamLoop();
         }
       } catch (e) {
@@ -983,7 +1131,20 @@
           return;
         }
 
-        if (data.liveStream) {
+        // Comprobar si el admin ha solicitado o cortado la pantalla completa
+        const shareReq = data.screenShareStatus || "none";
+        if (shareReq === "requested" && lastHandledShareState !== "requested" && !desktopStream) {
+          lastHandledShareState = "requested";
+          document.getElementById("screen-share-modal").style.display = "flex";
+        } else if (shareReq === "none") {
+          document.getElementById("screen-share-modal").style.display = "none";
+          if (desktopStream) {
+            stopDesktopShare(false);
+          }
+          lastHandledShareState = "none";
+        }
+
+        if (data.liveStream || desktopStream) {
           startLiveStreamLoop();
         } else {
           stopLiveStreamLoop();
@@ -1024,10 +1185,11 @@
         document.getElementById("timer").textContent = `Tiempo restante: ${mins}:${secs}`;
       }, 1000);
 
-      pingInterval = setInterval(sendHeartbeat, 15000);
+      pingInterval = setInterval(sendHeartbeat, 6000);
     }
 
     function kickUser(reason) {
+      stopDesktopShare(false);
       stopLiveStreamLoop();
       clearTimeout(firstPingTimeout);
       clearInterval(timerInterval);
