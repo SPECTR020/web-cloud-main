@@ -407,9 +407,36 @@
     .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .badge-strike-zero { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
 
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: blinkLive 1s infinite;
+    }
+    @keyframes blinkLive {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
     .captures-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
       gap: 18px;
     }
     .capture-card {
@@ -418,11 +445,10 @@
       padding: 15px;
       border: 1px solid var(--border);
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      transition: border-color 0.2s ease;
     }
     .capture-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(99, 102, 241, 0.4);
+      border-color: rgba(99, 102, 241, 0.45);
     }
     .capture-header {
       display: flex;
@@ -434,7 +460,7 @@
     .capture-img {
       width: 100%;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: block;
       background: #000;
     }
@@ -485,7 +511,7 @@
         </svg>
       </div>
       <h2 style="font-size:1.6rem; margin-bottom:6px;">Command Center</h2>
-      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, capturas en vivo y seguridad IP</p>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, pantalla en vivo y seguridad IP</p>
       <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
       <button type="submit" style="width:100%; margin-top:6px;">Acceder al Panel</button>
       <div class="error" id="login-err"></div>
@@ -566,9 +592,13 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
           <div class="section-head" style="margin-bottom:0;">
             <span class="step-num">04</span>
-            <h3>Capturas en Vivo</h3>
+            <h3>Pantalla en Tiempo Real</h3>
+            <span class="live-pill" id="live-status-pill"><span class="live-dot"></span> EN DIRECTO</span>
           </div>
-          <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--muted);" id="last-refresh">Refresco automático activo</span>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn-secondary" id="btn-toggle-live" onclick="toggleLiveStream()">⏸ Pausar directo</button>
+            <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--muted);" id="last-refresh">Conectando...</span>
+          </div>
         </div>
         <div id="captures-grid" class="captures-grid">
           <p style="color:var(--muted);">Esperando usuarios conectados...</p>
@@ -622,6 +652,10 @@
     })();
 
     let savedPass = "";
+    let onlineUsernames = [];
+    let liveEnabled = true;
+    let livePollInterval = null;
+    let isPollingLive = false;
 
     async function api(payload) {
       const res = await fetch("/api", {
@@ -643,8 +677,77 @@
         document.getElementById("admin-login").style.display = "none";
         document.getElementById("admin-panel").style.display = "block";
         setInterval(loadData, 15000);
+        startLivePoll();
       } catch (e) {
         err.textContent = e.message;
+      }
+    }
+
+    function toggleLiveStream() {
+      liveEnabled = !liveEnabled;
+      const btn = document.getElementById("btn-toggle-live");
+      const pill = document.getElementById("live-status-pill");
+      if (liveEnabled) {
+        btn.textContent = "⏸ Pausar directo";
+        pill.style.opacity = "1";
+        startLivePoll();
+      } else {
+        btn.textContent = "▶ Reanudar directo";
+        pill.style.opacity = "0.4";
+        stopLivePoll();
+      }
+    }
+
+    function startLivePoll() {
+      if (livePollInterval) clearInterval(livePollInterval);
+      pollLiveStreams();
+      livePollInterval = setInterval(pollLiveStreams, 750);
+    }
+
+    function stopLivePoll() {
+      if (livePollInterval) {
+        clearInterval(livePollInterval);
+        livePollInterval = null;
+      }
+    }
+
+    // Actualiza en tiempo real las imágenes y tiempos de los usuarios conectados sin reconstruir todo el DOM
+    async function pollLiveStreams() {
+      if (!liveEnabled || document.hidden || isPollingLive || !onlineUsernames.length) return;
+      isPollingLive = true;
+      try {
+        const data = await api({ action: "admin_live_poll", usernames: onlineUsernames });
+        const streams = data.streams || {};
+
+        for (const username of onlineUsernames) {
+          const live = streams[username];
+          if (!live) continue;
+
+          const imgEl = document.getElementById(`live-img-${username}`);
+          const placeholderEl = document.getElementById(`live-placeholder-${username}`);
+          const timeEl = document.getElementById(`live-time-${username}`);
+          const posEl = document.getElementById(`live-pos-${username}`);
+
+          if (live.frame) {
+            if (imgEl) {
+              imgEl.src = live.frame;
+              imgEl.style.display = "block";
+            }
+            if (placeholderEl) {
+              placeholderEl.style.display = "none";
+            }
+          }
+          if (timeEl && live.capturedAt) {
+            timeEl.textContent = live.capturedAt;
+          }
+          if (posEl && live.videoPos) {
+            posEl.textContent = live.videoPos;
+          }
+        }
+        document.getElementById("last-refresh").textContent = "En vivo: " + new Date().toLocaleTimeString("es-ES");
+      } catch (e) {
+      } finally {
+        isPollingLive = false;
       }
     }
 
@@ -661,6 +764,7 @@
 
       const now = Date.now();
       let onlineCount = 0;
+      const currentOnline = [];
       let capturesHtml = "";
 
       if (!data.users.length) {
@@ -685,6 +789,7 @@
           let badge = `<span class="badge badge-offline">Desconectado</span>`;
           if (isOnline) {
             onlineCount++;
+            currentOnline.push(u.username);
             badge = isBlack
               ? `<span class="badge badge-blackout">En otra pestaña</span>`
               : `<span class="badge badge-online">Conectado</span>`;
@@ -693,18 +798,15 @@
               <div class="capture-card">
                 <div class="capture-header">
                   <div>${badge}${superBadge}${unlimitedBadge} <strong>${u.username}</strong></div>
-                  <span style="font-family:'JetBrains Mono', monospace; color:var(--muted);">${info.capturedAt || "-"}</span>
+                  <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
                 </div>
-                ${
-                  info.snapshot
-                    ? `<img class="capture-img" src="${info.snapshot}" alt="Captura de ${u.username}">`
-                    : `<div style="padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Generando primera captura...</div>`
-                }
+                <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
+                <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
                 <div class="capture-meta">
                   <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"} &nbsp;•&nbsp;
                   <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span><br>
                   <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
-                  <strong>Vídeo:</strong> ${info.videoPos || "-"} &nbsp;•&nbsp;
+                  <strong>Vídeo:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span> &nbsp;•&nbsp;
                   <strong>Equipo:</strong> ${info.device || "-"}
                 </div>
               </div>
@@ -738,9 +840,9 @@
           `;
         }).join("");
 
+        onlineUsernames = currentOnline;
         capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
 
-        // Strikes individuales por usuario: botones para añadir +1, quitar -1 o resetear
         userStrikesBox.innerHTML = data.users.map(u => {
           const strikeCount = u.strikes || 0;
           let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
@@ -803,7 +905,9 @@
       document.getElementById("stat-users").textContent = data.users.length;
       document.getElementById("stat-online").textContent = onlineCount;
       document.getElementById("stat-bans").textContent = bans.length;
-      document.getElementById("last-refresh").textContent = "Actualizado: " + new Date().toLocaleTimeString("es-ES");
+      if (!onlineUsernames.length) {
+        document.getElementById("last-refresh").textContent = "Actualizado: " + new Date().toLocaleTimeString("es-ES");
+      }
     }
 
     async function saveVideo() {
