@@ -141,15 +141,50 @@ export async function onRequestPost(context) {
       user.lastSeen = getFormattedNow();
       user.lastPing = Date.now();
       if (screenInfo) {
-        user.screenInfo = screenInfo;
+        user.screenInfo = {
+          ...(user.screenInfo || {}),
+          ...screenInfo,
+          snapshot: screenInfo.snapshot || (user.screenInfo && user.screenInfo.snapshot) || null
+        };
       }
       await store.put(`user:${username}`, JSON.stringify(user));
+
+      // Comprobar si algún admin está mirando en tiempo real ahora mismo
+      const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
+      const isLiveStreaming = Date.now() < adminWatchUntil;
+
       return Response.json({
         valid: true,
         isSuperAdmin: Boolean(user.isSuperAdmin),
         isUnlimited,
-        expiresAt: isUnlimited ? null : user.expiresAt
+        expiresAt: isUnlimited ? null : user.expiresAt,
+        liveStream: isLiveStreaming
       });
+    }
+
+    // Canal rápido de fotogramas en tiempo real (solo activo cuando el admin mira)
+    if (action === "live_frame") {
+      const { username, token, frame, videoPos, state, capturedAt } = body;
+      const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
+      if (Date.now() > adminWatchUntil) {
+        return Response.json({ ok: true, liveStream: false });
+      }
+
+      if (username && token && frame) {
+        await store.put(
+          `live:${username}`,
+          JSON.stringify({
+            frame,
+            videoPos: videoPos || "-",
+            state: state || "En directo",
+            capturedAt: capturedAt || new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
+            updatedAt: Date.now()
+          }),
+          { expirationTtl: 60 }
+        );
+      }
+
+      return Response.json({ ok: true, liveStream: true });
     }
 
     // Registrar intento de captura (strike) por usuario e IP
@@ -217,6 +252,7 @@ export async function onRequestPost(context) {
         user.lastPing = 0;
         await store.put(`user:${username}`, JSON.stringify(user));
       }
+      await store.delete(`live:${username}`);
       return Response.json({ ok: true });
     }
 
@@ -225,7 +261,30 @@ export async function onRequestPost(context) {
       return Response.json({ error: "Contraseña de administrador incorrecta." }, { status: 401 });
     }
 
+    // Endpoint ultra rápido para leer el stream en tiempo real desde admin.html
+    if (action === "admin_live_poll") {
+      const { usernames } = body;
+      // Mantener encendido el modo directo durante 25 segundos más
+      await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
+
+      const streams = {};
+      if (Array.isArray(usernames)) {
+        await Promise.all(
+          usernames.map(async (u) => {
+            const liveData = await store.get(`live:${u}`, { type: "json" });
+            if (liveData && Date.now() - liveData.updatedAt < 15000) {
+              streams[u] = liveData;
+            }
+          })
+        );
+      }
+      return Response.json({ streams });
+    }
+
     if (action === "admin_get") {
+      // Activar transmisión en tiempo real al abrir/actualizar el panel
+      await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
+
       const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
       const listUsers = await store.list({ prefix: "user:" });
       const users = [];
@@ -301,7 +360,7 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
-    // Añadir 1 strike manualmente a un usuario (si llega a 3 banea su IP y cierra su sesión)
+    // Añadir 1 strike manualmente a un usuario
     if (action === "admin_add_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -350,7 +409,7 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, strikes: nextStrikes });
     }
 
-    // Quitar 1 strike individual a un usuario (y desbanear IP si baja de 3)
+    // Quitar 1 strike individual a un usuario
     if (action === "admin_remove_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -386,7 +445,7 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, strikes: nextStrikes });
     }
 
-    // Limpiar todos los strikes de un usuario (y desbanear su IP)
+    // Limpiar todos los strikes de un usuario
     if (action === "admin_reset_user_strikes") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -404,6 +463,7 @@ export async function onRequestPost(context) {
 
     if (action === "admin_delete_user") {
       await store.delete(`user:${body.username}`);
+      await store.delete(`live:${body.username}`);
       return Response.json({ ok: true });
     }
 
