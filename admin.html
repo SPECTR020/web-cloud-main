@@ -580,7 +580,7 @@
           <span class="step-num">05</span>
           <h3>Strikes por Usuario e IPs Bloqueadas</h3>
         </div>
-        <h4>Historial de Strikes por Usuario</h4>
+        <h4>Gestión de Strikes por Usuario</h4>
         <div id="user-strikes-list">
           <p style="color:var(--muted);">Cargando strikes...</p>
         </div>
@@ -740,7 +740,7 @@
 
         capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
 
-        // Strikes individuales por usuario con botón para quitar 1 o limpiar todos
+        // Strikes individuales por usuario: botones para añadir +1, quitar -1 o resetear
         userStrikesBox.innerHTML = data.users.map(u => {
           const strikeCount = u.strikes || 0;
           let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
@@ -750,6 +750,17 @@
             strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Baneado)</span>`;
           } else if (strikeCount > 0) {
             strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
+          }
+
+          let actionButtons = "";
+          if (!u.isSuperAdmin) {
+            if (strikeCount < 3) {
+              actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
+            }
+            if (strikeCount > 0) {
+              actionButtons += `<button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>`;
+              actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Quitar Todos (0/3)</button>`;
+            }
           }
 
           return `
@@ -766,12 +777,7 @@
                     : "Sin infracciones registradas."}
                 </div>
               </div>
-              ${strikeCount > 0
-                ? `<div class="user-actions">
-                     <button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>
-                     <button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Quitar Todos (0/3)</button>
-                   </div>`
-                : ""}
+              <div class="user-actions">${actionButtons}</div>
             </div>
           `;
         }).join("");
@@ -845,6 +851,11 @@
 
     async function toggleSuperAdmin(username) {
       await api({ action: "admin_toggle_super", username });
+      loadData();
+    }
+
+    async function addOneStrike(username) {
+      await api({ action: "admin_add_strike", username });
       loadData();
     }
 
