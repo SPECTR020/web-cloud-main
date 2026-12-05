@@ -1,584 +1,1038 @@
-// Memoria en caliente por instancia + Cache API para gastar 0 escrituras de KV en directo
-const memoryLiveFrames = (globalThis.__LIVE_FRAMES__ = globalThis.__LIVE_FRAMES__ || new Map());
-let memoryWatchUntil = 0;
-
-async function setLiveFrame(username, data) {
-  memoryLiveFrames.set(username, data);
-  try {
-    const cache = caches.default;
-    const req = new Request(`https://live-internal.local/frame/${encodeURIComponent(username)}`);
-    await cache.put(
-      req,
-      new Response(JSON.stringify(data), {
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "max-age=15"
-        }
-      })
-    );
-  } catch (e) {}
-}
-
-async function getLiveFrame(username) {
-  const mem = memoryLiveFrames.get(username);
-  if (mem && Date.now() - mem.updatedAt < 15000) {
-    return mem;
-  }
-  try {
-    const cache = caches.default;
-    const req = new Request(`https://live-internal.local/frame/${encodeURIComponent(username)}`);
-    const res = await cache.match(req);
-    if (res) {
-      const parsed = await res.json();
-      if (parsed && Date.now() - parsed.updatedAt < 15000) {
-        memoryLiveFrames.set(username, parsed);
-        return parsed;
-      }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>‎</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='%2307070c'/><text x='50' y='69' font-size='58' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='url(%23g)'>S</text></svg>">
+  <style>
+    :root {
+      --bg: #040407;
+      --surface: rgba(13, 14, 21, 0.75);
+      --surface-light: rgba(22, 24, 36, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
-  } catch (e) {}
-  return null;
-}
-
-async function setWatchWindow(seconds = 20) {
-  const until = Date.now() + seconds * 1000;
-  memoryWatchUntil = until;
-  try {
-    const cache = caches.default;
-    const req = new Request("https://live-internal.local/watch-until");
-    await cache.put(
-      req,
-      new Response(String(until), {
-        headers: { "Cache-Control": `max-age=${seconds}` }
-      })
-    );
-  } catch (e) {}
-}
-
-async function isAdminWatching() {
-  if (Date.now() < memoryWatchUntil) return true;
-  try {
-    const cache = caches.default;
-    const req = new Request("https://live-internal.local/watch-until");
-    const res = await cache.match(req);
-    if (res) {
-      const until = Number(await res.text());
-      if (Date.now() < until) {
-        memoryWatchUntil = until;
-        return true;
-      }
-    }
-  } catch (e) {}
-  return false;
-}
-
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
-  try {
-    const store = env.VIDEO_STORE;
-    if (!store) {
-      return Response.json(
-        { error: "Falta vincular el KV Namespace VIDEO_STORE en Cloudflare." },
-        { status: 500 }
-      );
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
     }
 
-    const body = await request.json();
-    const { action } = body;
-    const ADMIN_PASS = env.ADMIN_PASSWORD || "admin1234";
-
-    const clientIp =
-      request.headers.get("CF-Connecting-IP") ||
-      (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
-      "IP-Desconocida";
-
-    const cf = request.cf || {};
-    const geoParts = [cf.city, cf.region, cf.country].filter(Boolean);
-    const clientLocation = geoParts.length ? geoParts.join(", ") : "Ubicación desconocida";
-
-    const getFormattedNow = () =>
-      new Date().toLocaleString("es-ES", {
-        timeZone: "Europe/Madrid",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      });
-
-    // Comprobación instantánea al cargar la web (solo lectura KV, no gasta escrituras)
-    if (action === "check_ban") {
-      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-      if (banned) {
-        return Response.json({ banned: true, message: "Estas baneado compi" }, { status: 403 });
-      }
-      return Response.json({ banned: false });
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
+      -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
+      z-index: -2;
+      pointer-events: none;
+    }
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(140px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.35;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 500px;
+      height: 500px;
+      top: -140px;
+      left: -100px;
+      background: radial-gradient(circle, var(--primary), transparent 70%);
+    }
+    .orb-2 {
+      width: 520px;
+      height: 520px;
+      bottom: -160px;
+      right: -120px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+      animation-delay: -7s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 25px) scale(1.06); }
     }
 
-    // --- 1. CLIENTES ---
-    if (action === "login") {
-      const { username, password, deviceId } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
+    .container { width: 100%; max-width: 1080px; flex: 1; }
 
-      const isSuperAdmin = Boolean(user && user.isSuperAdmin);
-
-      if (!isSuperAdmin) {
-        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-        if (banned) {
-          return Response.json({ error: "Estas baneado compi" }, { status: 403 });
-        }
-      }
-
-      if (!user || user.password !== password) {
-        return Response.json({ error: "Usuario o contraseña incorrectos." }, { status: 401 });
-      }
-
-      const now = Date.now();
-      const isUnlimited = Boolean(user.isUnlimited || user.expiresAt === null);
-
-      if (!isUnlimited && now > user.expiresAt) {
-        await store.delete(`user:${username}`);
-        return Response.json({ error: "Tu acceso ha caducado." }, { status: 403 });
-      }
-
-      const isOtherDevice = user.deviceId && deviceId && user.deviceId !== deviceId;
-      if (user.activeToken && (now - user.lastPing < 65000) && isOtherDevice) {
-        return Response.json({ error: "Esta cuenta ya está abierta en otro dispositivo." }, { status: 409 });
-      }
-
-      const config = await store.get("config", { type: "json" });
-      if (!config || !config.videoUrl) {
-        return Response.json({ error: "Aún no hay ningún vídeo configurado." }, { status: 404 });
-      }
-
-      const token = crypto.randomUUID();
-      const formattedNow = getFormattedNow();
-
-      user.activeToken = token;
-      user.deviceId = deviceId || null;
-      user.lastIp = clientIp;
-      user.lastLocation = clientLocation;
-      user.lastSeen = formattedNow;
-      user.lastPing = now;
-      user.sessionStartedAt = now;
-      user.screenShareStatus = "none";
-      user.screenInfo = {
-        state: isSuperAdmin ? "Super Admin (Sin restricciones)" : "Viendo pantalla activa",
-        videoPos: "En sesión",
-        device: "-",
-        capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" })
-      };
-      await store.put(`user:${username}`, JSON.stringify(user));
-
-      const strikeData = (await store.get(`strikes:${clientIp}`, { type: "json" })) || { count: 0 };
-
-      return Response.json({
-        token,
-        expiresAt: isUnlimited ? null : user.expiresAt,
-        isUnlimited,
-        videoUrl: config.videoUrl,
-        strikes: strikeData.count,
-        isSuperAdmin
-      });
+    .top-bar {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      padding: 18px 24px;
+      border-radius: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    .top-bar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.7), rgba(167, 139, 250, 0.7), transparent);
+    }
+    .top-bar h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 20%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #c084fc;
+    }
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    if (action === "heartbeat") {
-      const { username, token, deviceId, screenInfo } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-
-      if (!user) {
-        return Response.json({ valid: false, reason: "Tu cuenta ha sido eliminada." }, { status: 403 });
-      }
-
-      const isUnlimited = Boolean(user.isUnlimited || user.expiresAt === null);
-      if (!isUnlimited && Date.now() > user.expiresAt) {
-        await store.delete(`user:${username}`);
-        return Response.json({ valid: false, reason: "Tu tiempo de acceso ha caducado." }, { status: 403 });
-      }
-
-      if (!user.isSuperAdmin) {
-        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-        if (banned) {
-          return Response.json({ valid: false, reason: "Estas baneado compi" }, { status: 403 });
-        }
-      }
-
-      if (user.activeToken && user.activeToken !== token && user.deviceId !== deviceId) {
-        return Response.json({ valid: false, reason: "Se ha iniciado sesión en otro dispositivo." }, { status: 409 });
-      }
-
-      // Solo escribir en KV cada 45s para conservar cuota (el directo va por memoria/cache sin gastar KV)
-      const now = Date.now();
-      if (now - (user.lastPing || 0) >= 40000 || user.lastIp !== clientIp) {
-        user.activeToken = token;
-        user.lastIp = clientIp;
-        user.lastLocation = clientLocation;
-        user.lastSeen = getFormattedNow();
-        user.lastPing = now;
-        if (screenInfo) {
-          user.screenInfo = {
-            state: screenInfo.state,
-            videoPos: screenInfo.videoPos,
-            device: screenInfo.device,
-            capturedAt: screenInfo.capturedAt
-          };
-        }
-        await store.put(`user:${username}`, JSON.stringify(user));
-      }
-
-      const watching = await isAdminWatching();
-
-      return Response.json({
-        valid: true,
-        isSuperAdmin: Boolean(user.isSuperAdmin),
-        isUnlimited,
-        expiresAt: isUnlimited ? null : user.expiresAt,
-        liveStream: watching,
-        screenShareStatus: user.screenShareStatus || "none"
-      });
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      padding: 20px 22px;
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2rem;
+      font-weight: 800;
+      margin-top: 8px;
     }
 
-    // Actualizar estado cuando el usuario acepta, rechaza o detiene compartir pantalla completa
-    if (action === "screen_share_response") {
-      const { username, token, status } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (user && user.activeToken === token) {
-        user.screenShareStatus = status;
-        await store.put(`user:${username}`, JSON.stringify(user));
-      }
-      return Response.json({ ok: true });
+    .card {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      padding: 1.75rem;
+      border-radius: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 16px;
+    }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #a5b4fc;
+    }
+    h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+    h4 {
+      margin: 18px 0 10px 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
     }
 
-    // Canal de fotogramas en tiempo real: 0 ESCRITURAS EN KV (usa memoria + Cache API)
-    if (action === "live_frame") {
-      const { username, token, frame, videoPos, state, capturedAt, isFullScreen } = body;
-      const watching = await isAdminWatching();
-      if (!watching && !isFullScreen) {
-        return Response.json({ ok: true, liveStream: false });
-      }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 13px 15px;
+      margin: 6px 0 12px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    input::placeholder { color: #64748b; }
+    input:focus {
+      border-color: rgba(99, 102, 241, 0.7);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: rgba(28, 30, 46, 0.95);
+    }
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .row input { flex: 1; min-width: 170px; }
 
-      if (username && token && frame) {
-        await setLiveFrame(username, {
-          frame,
-          videoPos: videoPos || "-",
-          state: state || "En directo",
-          isFullScreen: Boolean(isFullScreen),
-          capturedAt: capturedAt || new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
-          updatedAt: Date.now()
-        });
-      }
-
-      return Response.json({ ok: true, liveStream: watching });
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+      margin: 4px 0 16px 0;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #e9d5ff;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .checkbox-row:hover {
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(168, 85, 247, 0.45);
+    }
+    .checkbox-row.cyan {
+      background: rgba(6, 182, 212, 0.08);
+      border-color: rgba(6, 182, 212, 0.28);
+      color: #a5f3fc;
+    }
+    .checkbox-row.cyan:hover {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.48);
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #a855f7;
+      cursor: pointer;
     }
 
-    // Registrar intento de captura (strike) por usuario e IP
-    if (action === "strike") {
-      const { username, token } = body;
-      const strikeKey = `strikes:${clientIp}`;
-      const current = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
-      const newCount = current.count + 1;
-      const formattedNow = getFormattedNow();
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 14px 28px rgba(99, 102, 241, 0.45);
+    }
+    button:active { transform: scale(0.985); }
 
-      if (username) {
-        const user = await store.get(`user:${username}`, { type: "json" });
-        if (user && user.isSuperAdmin) {
-          return Response.json({ banned: false, immune: true, strikes: 0, ip: clientIp });
-        }
-        if (user) {
-          user.strikes = (user.strikes || 0) + 1;
-          user.lastStrikeAt = formattedNow;
-          user.lastIp = clientIp;
-          user.lastLocation = clientLocation;
-          user.lastSeen = formattedNow;
-          user.screenShareStatus = "none";
-          if (!token || user.activeToken === token) {
-            user.activeToken = null;
-            user.lastPing = 0;
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; filter: none; }
+
+    .btn-super {
+      background: rgba(168, 85, 247, 0.14);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-super:hover { background: #7e22ce; color: #fff; filter: none; }
+
+    .btn-unlimited {
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.38);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-unlimited:hover { background: #0891b2; color: #fff; filter: none; }
+
+    .btn-screen {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-screen:hover { background: #2563eb; color: #fff; filter: none; }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-warn:hover { background: #d97706; color: #fff; filter: none; }
+
+    .btn-unban {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-unban:hover { background: #16a34a; color: #fff; filter: none; }
+
+    .btn-secondary {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: none;
+      font-size: 13px;
+      padding: 10px 16px;
+    }
+    .btn-secondary:hover { background: rgba(38, 41, 60, 0.95); filter: none; }
+
+    .btn-test {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.18);
+      font-size: 13px;
+      padding: 10px 16px;
+    }
+    .btn-test:hover { background: var(--primary); color: #fff; filter: none; }
+
+    .error { color: #fca5a5; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
+    .ok { color: #86efac; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
+
+    .list-item {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .list-item:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .user-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-online { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-blackout { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-offline { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge-super { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .badge-unlimited { background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.45); }
+    .badge-fullscreen { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.5); }
+    .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-strike-zero { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: blinkLive 1s infinite;
+    }
+    @keyframes blinkLive {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .captures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 18px;
+    }
+    .capture-card {
+      background: var(--surface-light);
+      border-radius: 16px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.2s ease;
+    }
+    .capture-card:hover {
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+    .capture-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 11px;
+      font-size: 13px;
+    }
+    .capture-img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: block;
+      background: #000;
+    }
+    .capture-meta {
+      margin-top: 11px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .spectro-footer {
+      margin-top: 28px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(15, 16, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+    }
+    .spectro-tag {
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.16em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="container">
+    <!-- LOGIN ADMIN -->
+    <form class="card" id="admin-login" style="max-width:420px; margin: 70px auto; text-align:center;" onsubmit="event.preventDefault(); adminLogin();">
+      <div style="width:58px; height:58px; margin:0 auto 16px auto; border-radius:17px; background:linear-gradient(145deg, rgba(59,130,246,0.18), rgba(139,92,246,0.18)); border:1px solid rgba(129,140,248,0.35); display:flex; align-items:center; justify-content:center; color:#a5b4fc;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+      </div>
+      <h2 style="font-size:1.6rem; margin-bottom:6px;">Command Center</h2>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, pantalla en vivo y seguridad IP</p>
+      <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
+      <button type="submit" style="width:100%; margin-top:6px;">Acceder al Panel</button>
+      <div class="error" id="login-err"></div>
+    </form>
+
+    <!-- PANEL PRINCIPAL -->
+    <div id="admin-panel" style="display:none;">
+      <div class="top-bar">
+        <div>
+          <h1>Control del Portal</h1>
+          <span class="brand-pill">✦ Creado por SPECTRO</span>
+        </div>
+        <div class="top-actions">
+          <button class="btn-test" onclick="window.open('/', '_blank')">🧪 Probar web de usuarios</button>
+          <button class="btn-secondary" onclick="loadData()">↻ Actualizar datos</button>
+        </div>
+      </div>
+
+      <!-- RESUMEN RÁPIDO -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Usuarios Totales</div>
+          <div class="stat-value" style="color:#f8fafc;" id="stat-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Conectados Ahora</div>
+          <div class="stat-value" style="color:#4ade80; text-shadow:0 0 24px rgba(74,222,128,0.35);" id="stat-online">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">IPs Bloqueadas</div>
+          <div class="stat-value" style="color:#f87171; text-shadow:0 0 24px rgba(248,113,113,0.35);" id="stat-bans">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <span class="step-num">01</span>
+          <h3>Enlace del Vídeo</h3>
+        </div>
+        <input type="text" id="video-url" placeholder="Pega el enlace del vídeo (Google Drive, R2, YouTube, MP4...)">
+        <button onclick="saveVideo()">Guardar Vídeo</button>
+        <div id="video-msg"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <span class="step-num">02</span>
+          <h3>Crear Usuario</h3>
+        </div>
+        <div class="row">
+          <input type="text" id="new-user" placeholder="Usuario">
+          <input type="text" id="new-pass" placeholder="Contraseña">
+          <input type="number" id="new-mins" placeholder="Minutos" value="60">
+        </div>
+        <div class="checkbox-grid">
+          <label class="checkbox-row cyan">
+            <input type="checkbox" id="new-unlimited" onchange="document.getElementById('new-mins').disabled = this.checked;">
+            <span>∞ Tiempo ilimitado (Acceso sin fecha de caducidad)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="new-super">
+            <span>🛡️ Modo Super Administrador (Inmune a expulsiones y baneos)</span>
+          </label>
+        </div>
+        <button onclick="createUser()">Crear Acceso</button>
+        <div id="user-msg"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <span class="step-num">03</span>
+          <h3>Usuarios Activos</h3>
+        </div>
+        <div id="users-list">Cargando...</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <div class="section-head" style="margin-bottom:0;">
+            <span class="step-num">04</span>
+            <h3>Pantalla en Tiempo Real</h3>
+            <span class="live-pill" id="live-status-pill"><span class="live-dot"></span> EN DIRECTO</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn-secondary" id="btn-toggle-live" onclick="toggleLiveStream()">⏸ Pausar directo</button>
+            <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--muted);" id="last-refresh">Conectando...</span>
+          </div>
+        </div>
+        <div id="captures-grid" class="captures-grid">
+          <p style="color:var(--muted);">Esperando usuarios conectados...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <span class="step-num">05</span>
+          <h3>Strikes por Usuario e IPs Bloqueadas</h3>
+        </div>
+        <h4>Gestión de Strikes por Usuario</h4>
+        <div id="user-strikes-list">
+          <p style="color:var(--muted);">Cargando strikes...</p>
+        </div>
+        <h4>IPs Bloqueadas (3 avisos de captura)</h4>
+        <div id="bans-list">
+          <p style="color:var(--muted);">No hay ninguna IP bloqueada.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRMA -->
+  <footer class="spectro-footer">
+    Creado por <span class="spectro-tag">SPECTRO</span>
+  </footer>
+
+  <script>
+    // Efecto máquina de escribir en el título de la pestaña
+    (function animateTabTitle() {
+      const fullText = "FUCK FEKAS";
+      let index = 0;
+      let isDeleting = false;
+
+      setInterval(() => {
+        if (!isDeleting) {
+          index++;
+          document.title = fullText.slice(0, index) + (index < fullText.length ? "|" : "");
+          if (index === fullText.length) {
+            isDeleting = true;
           }
-          await store.put(`user:${username}`, JSON.stringify(user));
+        } else {
+          index--;
+          document.title = index > 0 ? fullText.slice(0, index) + "|" : "\u200E";
+          if (index === 0) {
+            isDeleting = false;
+          }
         }
-      }
+      }, 260);
+    })();
 
-      if (newCount >= 3) {
-        await store.put(
-          `ban:${clientIp}`,
-          JSON.stringify({
-            ip: clientIp,
-            location: clientLocation,
-            username: username || "Desconocido",
-            reason: "3 intentos de captura / salida de pantalla",
-            bannedAt: formattedNow
-          })
-        );
-        await store.delete(strikeKey);
-        return Response.json({ banned: true, strikes: newCount, ip: clientIp });
+    let savedPass = "";
+    let onlineUsernames = [];
+    let liveEnabled = true;
+    let livePollInterval = null;
+    let isPollingLive = false;
+
+    async function api(payload) {
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, adminPass: savedPass })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error");
+      return data;
+    }
+
+    async function adminLogin() {
+      savedPass = document.getElementById("admin-pass").value.trim();
+      const err = document.getElementById("login-err");
+      err.textContent = "";
+      try {
+        await loadData();
+        document.getElementById("admin-login").style.display = "none";
+        document.getElementById("admin-panel").style.display = "block";
+        setInterval(() => {
+          if (!document.hidden) loadData();
+        }, 30000);
+        startLivePoll();
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    }
+
+    function toggleLiveStream() {
+      liveEnabled = !liveEnabled;
+      const btn = document.getElementById("btn-toggle-live");
+      const pill = document.getElementById("live-status-pill");
+      if (liveEnabled) {
+        btn.textContent = "⏸ Pausar directo";
+        pill.style.opacity = "1";
+        startLivePoll();
       } else {
-        await store.put(
-          strikeKey,
-          JSON.stringify({
-            ip: clientIp,
-            location: clientLocation,
-            count: newCount,
-            lastUser: username || "Desconocido",
-            updatedAt: formattedNow
-          })
-        );
-        return Response.json({ banned: false, strikes: newCount, ip: clientIp });
+        btn.textContent = "▶ Reanudar directo";
+        pill.style.opacity = "0.4";
+        stopLivePoll();
       }
     }
 
-    if (action === "logout") {
-      const { username, token } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (user && user.activeToken === token) {
-        user.activeToken = null;
-        user.lastLocation = clientLocation;
-        user.lastSeen = getFormattedNow();
-        user.lastPing = 0;
-        user.screenShareStatus = "none";
-        await store.put(`user:${username}`, JSON.stringify(user));
+    function startLivePoll() {
+      if (livePollInterval) clearInterval(livePollInterval);
+      pollLiveStreams();
+      livePollInterval = setInterval(pollLiveStreams, 1500);
+    }
+
+    function stopLivePoll() {
+      if (livePollInterval) {
+        clearInterval(livePollInterval);
+        livePollInterval = null;
       }
-      memoryLiveFrames.delete(username);
-      return Response.json({ ok: true });
     }
 
-    // --- 2. ADMINISTRADOR ---
-    if (body.adminPass !== ADMIN_PASS) {
-      return Response.json({ error: "Contraseña de administrador incorrecta." }, { status: 401 });
-    }
+    async function pollLiveStreams() {
+      if (!liveEnabled || document.hidden || isPollingLive || !onlineUsernames.length) return;
+      isPollingLive = true;
+      try {
+        const data = await api({ action: "admin_live_poll", usernames: onlineUsernames });
+        const streams = data.streams || {};
 
-    if (action === "admin_request_screen") {
-      const { username, mode } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
-      user.screenShareStatus = mode === "requested" ? "requested" : "none";
-      await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ ok: true, screenShareStatus: user.screenShareStatus });
-    }
+        for (const username of onlineUsernames) {
+          const live = streams[username];
+          if (!live) continue;
 
-    // Lectura del directo desde memoria/cache (0 operaciones KV)
-    if (action === "admin_live_poll") {
-      const { usernames } = body;
-      await setWatchWindow(20);
+          const imgEl = document.getElementById(`live-img-${username}`);
+          const placeholderEl = document.getElementById(`live-placeholder-${username}`);
+          const timeEl = document.getElementById(`live-time-${username}`);
+          const posEl = document.getElementById(`live-pos-${username}`);
+          const modeBadgeEl = document.getElementById(`live-mode-${username}`);
 
-      const streams = {};
-      if (Array.isArray(usernames)) {
-        await Promise.all(
-          usernames.map(async (u) => {
-            const liveData = await getLiveFrame(u);
-            if (liveData) {
-              streams[u] = liveData;
+          if (live.frame) {
+            if (imgEl) {
+              imgEl.src = live.frame;
+              imgEl.style.display = "block";
             }
-          })
-        );
-      }
-      return Response.json({ streams });
-    }
-
-    if (action === "admin_get") {
-      await setWatchWindow(20);
-
-      const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
-      const listUsers = await store.list({ prefix: "user:" });
-      const users = [];
-
-      for (const item of listUsers.keys) {
-        const u = await store.get(item.name, { type: "json" });
-        if (u) users.push({ username: item.name.replace("user:", ""), ...u });
-      }
-
-      const listBans = await store.list({ prefix: "ban:" });
-      const bans = [];
-      for (const item of listBans.keys) {
-        const b = await store.get(item.name, { type: "json" });
-        if (b) bans.push(b);
-      }
-
-      const listStrikes = await store.list({ prefix: "strikes:" });
-      const strikes = [];
-      for (const item of listStrikes.keys) {
-        const s = await store.get(item.name, { type: "json" });
-        if (s) strikes.push({ ip: item.name.replace("strikes:", ""), ...s });
-      }
-
-      return Response.json({ videoUrl: config.videoUrl, users, bans, strikes });
-    }
-
-    if (action === "admin_set_video") {
-      await store.put("config", JSON.stringify({ videoUrl: body.videoUrl }));
-      return Response.json({ ok: true });
-    }
-
-    if (action === "admin_create_user") {
-      const { username, password, minutes, isSuperAdmin, isUnlimited } = body;
-      const unlimited = Boolean(isUnlimited);
-      await store.put(`user:${username}`, JSON.stringify({
-        password,
-        isSuperAdmin: Boolean(isSuperAdmin),
-        isUnlimited: unlimited,
-        screenShareStatus: "none",
-        strikes: 0,
-        expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
-        activeToken: null,
-        deviceId: null,
-        lastIp: null,
-        lastLocation: null,
-        lastSeen: null,
-        lastPing: 0,
-        screenInfo: null
-      }));
-      return Response.json({ ok: true });
-    }
-
-    if (action === "admin_toggle_unlimited") {
-      const { username } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
-      const nextUnlimited = !(user.isUnlimited || user.expiresAt === null);
-      user.isUnlimited = nextUnlimited;
-      user.expiresAt = nextUnlimited ? null : Date.now() + 60 * 60 * 1000;
-      await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ ok: true, isUnlimited: nextUnlimited });
-    }
-
-    if (action === "admin_toggle_super") {
-      const { username } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
-      user.isSuperAdmin = !user.isSuperAdmin;
-      await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
-    }
-
-    if (action === "admin_add_strike") {
-      const { username } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
-      if (user.isSuperAdmin) {
-        return Response.json({ error: "No se pueden poner strikes a un Super Admin." }, { status: 400 });
-      }
-
-      const formattedNow = getFormattedNow();
-      const nextStrikes = Math.min(3, (user.strikes || 0) + 1);
-      user.strikes = nextStrikes;
-      user.lastStrikeAt = `${formattedNow} (Manual por Admin)`;
-
-      if (user.lastIp) {
-        if (nextStrikes >= 3) {
-          await store.put(
-            `ban:${user.lastIp}`,
-            JSON.stringify({
-              ip: user.lastIp,
-              location: user.lastLocation || "Ubicación desconocida",
-              username,
-              reason: "3 strikes alcanzados (aplicado por admin)",
-              bannedAt: formattedNow
-            })
-          );
-          await store.delete(`strikes:${user.lastIp}`);
-          user.activeToken = null;
-          user.lastPing = 0;
-          user.screenShareStatus = "none";
-        } else {
-          await store.put(
-            `strikes:${user.lastIp}`,
-            JSON.stringify({
-              ip: user.lastIp,
-              location: user.lastLocation || "Ubicación desconocida",
-              count: nextStrikes,
-              lastUser: username,
-              updatedAt: formattedNow
-            })
-          );
+            if (placeholderEl) {
+              placeholderEl.style.display = "none";
+            }
+          }
+          if (timeEl && live.capturedAt) {
+            timeEl.textContent = live.capturedAt;
+          }
+          if (posEl && live.videoPos) {
+            posEl.textContent = live.videoPos;
+          }
+          if (modeBadgeEl) {
+            modeBadgeEl.innerHTML = live.isFullScreen
+              ? `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`
+              : "";
+          }
         }
+        document.getElementById("last-refresh").textContent = "En vivo: " + new Date().toLocaleTimeString("es-ES");
+      } catch (e) {
+      } finally {
+        isPollingLive = false;
       }
-
-      await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ ok: true, strikes: nextStrikes });
     }
 
-    if (action === "admin_remove_strike") {
-      const { username } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+    async function loadData() {
+      const data = await api({ action: "admin_get" });
+      if (document.activeElement.id !== "video-url") {
+        document.getElementById("video-url").value = data.videoUrl || "";
       }
 
-      const nextStrikes = Math.max(0, (user.strikes || 0) - 1);
-      user.strikes = nextStrikes;
-      if (nextStrikes === 0) {
-        user.lastStrikeAt = null;
+      const list = document.getElementById("users-list");
+      const capturesBox = document.getElementById("captures-grid");
+      const userStrikesBox = document.getElementById("user-strikes-list");
+      const bansBox = document.getElementById("bans-list");
+
+      const now = Date.now();
+      let onlineCount = 0;
+      const currentOnline = [];
+      let capturesHtml = "";
+
+      if (!data.users.length) {
+        list.innerHTML = "<p style='color:var(--muted);'>No hay usuarios creados.</p>";
+        capturesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios conectados.</p>";
+        userStrikesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios registrados.</p>";
+      } else {
+        list.innerHTML = data.users.map(u => {
+          const isUnlimited = Boolean(u.isUnlimited || u.expiresAt === null);
+          const minsLeft = isUnlimited ? null : Math.max(0, Math.round((u.expiresAt - now) / 60000));
+          const isOnline = u.activeToken && (now - u.lastPing < 65000);
+          const info = u.screenInfo || {};
+          const isBlack = info.state && info.state.includes("negro");
+          const shareState = u.screenShareStatus || "none";
+
+          const superBadge = u.isSuperAdmin
+            ? `<span class="badge badge-super">🛡️ Super Admin</span>`
+            : "";
+          const unlimitedBadge = isUnlimited
+            ? `<span class="badge badge-unlimited">∞ Ilimitado</span>`
+            : "";
+
+          let shareBadge = "";
+          if (shareState === "requested") {
+            shareBadge = `<span class="badge badge-blackout">⏳ Pidiendo pantalla...</span>`;
+          } else if (shareState === "active") {
+            shareBadge = `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`;
+          } else if (shareState === "rejected") {
+            shareBadge = `<span class="badge badge-banned">❌ Pantalla rechazada</span>`;
+          }
+
+          let badge = `<span class="badge badge-offline">Desconectado</span>`;
+          if (isOnline) {
+            onlineCount++;
+            currentOnline.push(u.username);
+            badge = isBlack
+              ? `<span class="badge badge-blackout">En otra pestaña</span>`
+              : `<span class="badge badge-online">Conectado</span>`;
+
+            const screenBtnCard = shareState === "active" || shareState === "requested"
+              ? `<button class="btn-warn" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+              : `<button class="btn-screen" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`;
+
+            capturesHtml += `
+              <div class="capture-card">
+                <div class="capture-header">
+                  <div>
+                    ${badge}${superBadge}${unlimitedBadge}
+                    <span id="live-mode-${u.username}">${shareState === "active" ? '<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>' : ""}</span>
+                    <strong>${u.username}</strong>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    ${screenBtnCard}
+                    <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
+                  </div>
+                </div>
+                <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
+                <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
+                <div class="capture-meta">
+                  <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"} &nbsp;•&nbsp;
+                  <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span><br>
+                  <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
+                  <strong>Vídeo:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span> &nbsp;•&nbsp;
+                  <strong>Equipo:</strong> ${info.device || "-"}
+                </div>
+              </div>
+            `;
+          }
+
+          const screenBtnList = isOnline
+            ? (shareState === "active" || shareState === "requested"
+                ? `<button class="btn-warn" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+                : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`)
+            : "";
+
+          return `
+            <div class="list-item">
+              <div style="flex:1; min-width:240px;">
+                <div>
+                  ${badge}${superBadge}${unlimitedBadge}${shareBadge}
+                  <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
+                </div>
+                <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
+                  Tiempo restante: <strong style="color:${isUnlimited ? '#67e8f9' : '#e2e8f0'};">${isUnlimited ? '∞ Ilimitado' : minsLeft + ' min'}</strong>
+                  ${u.lastSeen ? ` • 🕒 Última conexión: <strong style="color:#e2e8f0;">${u.lastSeen}</strong>` : ""}
+                  ${u.lastLocation ? ` • 📍 <strong style="color:#e2e8f0;">${u.lastLocation}</strong>` : ""}
+                  ${u.lastIp ? ` <span style="font-family:'JetBrains Mono', monospace;">(${u.lastIp})</span>` : ""}
+                </div>
+              </div>
+              <div class="user-actions">
+                ${screenBtnList}
+                <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
+                  ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
+                </button>
+                <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
+                  ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
+                </button>
+                <button class="btn-danger" onclick="deleteUser('${u.username}')">Expulsar / Borrar</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        onlineUsernames = currentOnline;
+        capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
+
+        userStrikesBox.innerHTML = data.users.map(u => {
+          const strikeCount = u.strikes || 0;
+          let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
+          if (u.isSuperAdmin) {
+            strikeBadge = `<span class="badge badge-super">🛡️ Inmune</span>`;
+          } else if (strikeCount >= 3) {
+            strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Baneado)</span>`;
+          } else if (strikeCount > 0) {
+            strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
+          }
+
+          let actionButtons = "";
+          if (!u.isSuperAdmin) {
+            if (strikeCount < 3) {
+              actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
+            }
+            if (strikeCount > 0) {
+              actionButtons += `<button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>`;
+              actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Quitar Todos (0/3)</button>`;
+            }
+          }
+
+          return `
+            <div class="list-item">
+              <div>
+                <div>
+                  ${strikeBadge}
+                  <strong style="font-size:14.5px;">${u.username}</strong>
+                  ${u.lastIp ? `<span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12.5px;"> • IP: ${u.lastIp}</span>` : ""}
+                </div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:5px;">
+                  ${strikeCount > 0
+                    ? `Última infracción: <strong style="color:#e2e8f0;">${u.lastStrikeAt || u.lastSeen || "Registrada"}</strong> • 📍 ${u.lastLocation || "Ubicación desconocida"}`
+                    : "Sin infracciones registradas."}
+                </div>
+              </div>
+              <div class="user-actions">${actionButtons}</div>
+            </div>
+          `;
+        }).join("");
       }
 
-      if (user.lastIp) {
-        await store.delete(`ban:${user.lastIp}`);
-        if (nextStrikes === 0) {
-          await store.delete(`strikes:${user.lastIp}`);
-        } else {
-          await store.put(
-            `strikes:${user.lastIp}`,
-            JSON.stringify({
-              ip: user.lastIp,
-              location: user.lastLocation || "Ubicación desconocida",
-              count: nextStrikes,
-              lastUser: username,
-              updatedAt: getFormattedNow()
-            })
-          );
-        }
+      const bans = data.bans || [];
+      if (!bans.length) {
+        bansBox.innerHTML = "<p style='color:var(--muted);'>No hay ninguna IP bloqueada actualmente.</p>";
+      } else {
+        bansBox.innerHTML = bans.map(b => `
+          <div class="list-item">
+            <div>
+              <div><span class="badge badge-banned">Bloqueada</span> <strong style="font-family:'JetBrains Mono', monospace;">${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">
+                Usuario infractor: <strong style="color:#e2e8f0;">${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
+              </div>
+            </div>
+            <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear IP</button>
+          </div>
+        `).join("");
       }
 
-      await store.put(`user:${username}`, JSON.stringify(user));
-      return Response.json({ ok: true, strikes: nextStrikes });
+      document.getElementById("stat-users").textContent = data.users.length;
+      document.getElementById("stat-online").textContent = onlineCount;
+      document.getElementById("stat-bans").textContent = bans.length;
+      if (!onlineUsernames.length) {
+        document.getElementById("last-refresh").textContent = "Actualizado: " + new Date().toLocaleTimeString("es-ES");
+      }
     }
 
-    if (action === "admin_reset_user_strikes") {
-      const { username } = body;
-      const user = await store.get(`user:${username}`, { type: "json" });
-      if (user) {
-        user.strikes = 0;
-        user.lastStrikeAt = null;
-        if (user.lastIp) {
-          await store.delete(`strikes:${user.lastIp}`);
-          await store.delete(`ban:${user.lastIp}`);
-        }
-        await store.put(`user:${username}`, JSON.stringify(user));
+    async function requestFullScreen(username, mode) {
+      await api({ action: "admin_request_screen", username, mode });
+      loadData();
+    }
+
+    async function saveVideo() {
+      const videoUrl = document.getElementById("video-url").value.trim();
+      const msg = document.getElementById("video-msg");
+      try {
+        await api({ action: "admin_set_video", videoUrl });
+        msg.className = "ok";
+        msg.textContent = "Enlace guardado correctamente.";
+      } catch (e) {
+        msg.className = "error";
+        msg.textContent = e.message;
       }
-      return Response.json({ ok: true });
     }
 
-    if (action === "admin_delete_user") {
-      await store.delete(`user:${body.username}`);
-      memoryLiveFrames.delete(body.username);
-      return Response.json({ ok: true });
-    }
+    async function createUser() {
+      const username = document.getElementById("new-user").value.trim();
+      const password = document.getElementById("new-pass").value.trim();
+      const minutes = parseInt(document.getElementById("new-mins").value, 10) || 60;
+      const isUnlimited = document.getElementById("new-unlimited").checked;
+      const isSuperAdmin = document.getElementById("new-super").checked;
+      const msg = document.getElementById("user-msg");
+      if (!username || !password) return;
 
-    if (action === "admin_unban_ip") {
-      const banData = await store.get(`ban:${body.ip}`, { type: "json" });
-      if (banData && banData.username) {
-        const user = await store.get(`user:${banData.username}`, { type: "json" });
-        if (user) {
-          user.strikes = 0;
-          user.lastStrikeAt = null;
-          await store.put(`user:${banData.username}`, JSON.stringify(user));
-        }
+      try {
+        await api({ action: "admin_create_user", username, password, minutes, isUnlimited, isSuperAdmin });
+        document.getElementById("new-user").value = "";
+        document.getElementById("new-pass").value = "";
+        document.getElementById("new-unlimited").checked = false;
+        document.getElementById("new-mins").disabled = false;
+        document.getElementById("new-super").checked = false;
+        msg.className = "ok";
+        msg.textContent = "Usuario creado correctamente.";
+        loadData();
+      } catch (e) {
+        msg.className = "error";
+        msg.textContent = e.message;
       }
-      await store.delete(`ban:${body.ip}`);
-      await store.delete(`strikes:${body.ip}`);
-      return Response.json({ ok: true });
     }
 
-    return Response.json({ error: "Acción no válida" }, { status: 400 });
-  } catch (err) {
-    return Response.json({ error: "Error interno: " + err.message }, { status: 500 });
-  }
-}
+    async function toggleUnlimited(username) {
+      await api({ action: "admin_toggle_unlimited", username });
+      loadData();
+    }
+
+    async function toggleSuperAdmin(username) {
+      await api({ action: "admin_toggle_super", username });
+      loadData();
+    }
+
+    async function addOneStrike(username) {
+      await api({ action: "admin_add_strike", username });
+      loadData();
+    }
+
+    async function removeOneStrike(username) {
+      await api({ action: "admin_remove_strike", username });
+      loadData();
+    }
+
+    async function resetUserStrikes(username) {
+      await api({ action: "admin_reset_user_strikes", username });
+      loadData();
+    }
+
+    async function deleteUser(username) {
+      await api({ action: "admin_delete_user", username });
+      loadData();
+    }
+
+    async function unbanIp(ip) {
+      await api({ action: "admin_unban_ip", ip });
+      loadData();
+    }
+  </script>
+</body>
+</html>
