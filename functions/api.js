@@ -1,3 +1,76 @@
+// Memoria en caliente por instancia + Cache API para gastar 0 escrituras de KV en directo
+const memoryLiveFrames = (globalThis.__LIVE_FRAMES__ = globalThis.__LIVE_FRAMES__ || new Map());
+let memoryWatchUntil = 0;
+
+async function setLiveFrame(username, data) {
+  memoryLiveFrames.set(username, data);
+  try {
+    const cache = caches.default;
+    const req = new Request(`https://live-internal.local/frame/${encodeURIComponent(username)}`);
+    await cache.put(
+      req,
+      new Response(JSON.stringify(data), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=15"
+        }
+      })
+    );
+  } catch (e) {}
+}
+
+async function getLiveFrame(username) {
+  const mem = memoryLiveFrames.get(username);
+  if (mem && Date.now() - mem.updatedAt < 15000) {
+    return mem;
+  }
+  try {
+    const cache = caches.default;
+    const req = new Request(`https://live-internal.local/frame/${encodeURIComponent(username)}`);
+    const res = await cache.match(req);
+    if (res) {
+      const parsed = await res.json();
+      if (parsed && Date.now() - parsed.updatedAt < 15000) {
+        memoryLiveFrames.set(username, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function setWatchWindow(seconds = 20) {
+  const until = Date.now() + seconds * 1000;
+  memoryWatchUntil = until;
+  try {
+    const cache = caches.default;
+    const req = new Request("https://live-internal.local/watch-until");
+    await cache.put(
+      req,
+      new Response(String(until), {
+        headers: { "Cache-Control": `max-age=${seconds}` }
+      })
+    );
+  } catch (e) {}
+}
+
+async function isAdminWatching() {
+  if (Date.now() < memoryWatchUntil) return true;
+  try {
+    const cache = caches.default;
+    const req = new Request("https://live-internal.local/watch-until");
+    const res = await cache.match(req);
+    if (res) {
+      const until = Number(await res.text());
+      if (Date.now() < until) {
+        memoryWatchUntil = until;
+        return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -34,7 +107,7 @@ export async function onRequestPost(context) {
         second: "2-digit"
       });
 
-    // Comprobación instantánea al cargar la web
+    // Comprobación instantánea al cargar la web (solo lectura KV, no gasta escrituras)
     if (action === "check_ban") {
       const banned = await store.get(`ban:${clientIp}`, { type: "json" });
       if (banned) {
@@ -70,7 +143,7 @@ export async function onRequestPost(context) {
       }
 
       const isOtherDevice = user.deviceId && deviceId && user.deviceId !== deviceId;
-      if (user.activeToken && (now - user.lastPing < 45000) && isOtherDevice) {
+      if (user.activeToken && (now - user.lastPing < 65000) && isOtherDevice) {
         return Response.json({ error: "Esta cuenta ya está abierta en otro dispositivo." }, { status: 409 });
       }
 
@@ -92,10 +165,9 @@ export async function onRequestPost(context) {
       user.screenShareStatus = "none";
       user.screenInfo = {
         state: isSuperAdmin ? "Super Admin (Sin restricciones)" : "Viendo pantalla activa",
-        videoPos: "Iniciando...",
+        videoPos: "En sesión",
         device: "-",
-        capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
-        snapshot: null
+        capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" })
       };
       await store.put(`user:${username}`, JSON.stringify(user));
 
@@ -136,29 +208,33 @@ export async function onRequestPost(context) {
         return Response.json({ valid: false, reason: "Se ha iniciado sesión en otro dispositivo." }, { status: 409 });
       }
 
-      user.activeToken = token;
-      user.lastIp = clientIp;
-      user.lastLocation = clientLocation;
-      user.lastSeen = getFormattedNow();
-      user.lastPing = Date.now();
-      if (screenInfo) {
-        user.screenInfo = {
-          ...(user.screenInfo || {}),
-          ...screenInfo,
-          snapshot: screenInfo.snapshot || (user.screenInfo && user.screenInfo.snapshot) || null
-        };
+      // Solo escribir en KV cada 45s para conservar cuota (el directo va por memoria/cache sin gastar KV)
+      const now = Date.now();
+      if (now - (user.lastPing || 0) >= 40000 || user.lastIp !== clientIp) {
+        user.activeToken = token;
+        user.lastIp = clientIp;
+        user.lastLocation = clientLocation;
+        user.lastSeen = getFormattedNow();
+        user.lastPing = now;
+        if (screenInfo) {
+          user.screenInfo = {
+            state: screenInfo.state,
+            videoPos: screenInfo.videoPos,
+            device: screenInfo.device,
+            capturedAt: screenInfo.capturedAt
+          };
+        }
+        await store.put(`user:${username}`, JSON.stringify(user));
       }
-      await store.put(`user:${username}`, JSON.stringify(user));
 
-      const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
-      const isLiveStreaming = Date.now() < adminWatchUntil;
+      const watching = await isAdminWatching();
 
       return Response.json({
         valid: true,
         isSuperAdmin: Boolean(user.isSuperAdmin),
         isUnlimited,
         expiresAt: isUnlimited ? null : user.expiresAt,
-        liveStream: isLiveStreaming,
+        liveStream: watching,
         screenShareStatus: user.screenShareStatus || "none"
       });
     }
@@ -168,36 +244,32 @@ export async function onRequestPost(context) {
       const { username, token, status } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
       if (user && user.activeToken === token) {
-        user.screenShareStatus = status; // "active" | "rejected" | "none"
+        user.screenShareStatus = status;
         await store.put(`user:${username}`, JSON.stringify(user));
       }
       return Response.json({ ok: true });
     }
 
-    // Canal rápido de fotogramas en tiempo real (pestaña o pantalla completa)
+    // Canal de fotogramas en tiempo real: 0 ESCRITURAS EN KV (usa memoria + Cache API)
     if (action === "live_frame") {
       const { username, token, frame, videoPos, state, capturedAt, isFullScreen } = body;
-      const adminWatchUntil = Number((await store.get("admin_watch_until")) || 0);
-      if (Date.now() > adminWatchUntil && !isFullScreen) {
+      const watching = await isAdminWatching();
+      if (!watching && !isFullScreen) {
         return Response.json({ ok: true, liveStream: false });
       }
 
       if (username && token && frame) {
-        await store.put(
-          `live:${username}`,
-          JSON.stringify({
-            frame,
-            videoPos: videoPos || "-",
-            state: state || "En directo",
-            isFullScreen: Boolean(isFullScreen),
-            capturedAt: capturedAt || new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
-            updatedAt: Date.now()
-          }),
-          { expirationTtl: 60 }
-        );
+        await setLiveFrame(username, {
+          frame,
+          videoPos: videoPos || "-",
+          state: state || "En directo",
+          isFullScreen: Boolean(isFullScreen),
+          capturedAt: capturedAt || new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" }),
+          updatedAt: Date.now()
+        });
       }
 
-      return Response.json({ ok: true, liveStream: Date.now() < adminWatchUntil });
+      return Response.json({ ok: true, liveStream: watching });
     }
 
     // Registrar intento de captura (strike) por usuario e IP
@@ -267,7 +339,7 @@ export async function onRequestPost(context) {
         user.screenShareStatus = "none";
         await store.put(`user:${username}`, JSON.stringify(user));
       }
-      await store.delete(`live:${username}`);
+      memoryLiveFrames.delete(username);
       return Response.json({ ok: true });
     }
 
@@ -276,9 +348,8 @@ export async function onRequestPost(context) {
       return Response.json({ error: "Contraseña de administrador incorrecta." }, { status: 401 });
     }
 
-    // Solicitar o detener pantalla completa de un usuario concreto
     if (action === "admin_request_screen") {
-      const { username, mode } = body; // mode: "requested" | "none"
+      const { username, mode } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
       if (!user) {
         return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
@@ -288,17 +359,17 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, screenShareStatus: user.screenShareStatus });
     }
 
-    // Endpoint ultra rápido para leer el stream en tiempo real desde admin.html
+    // Lectura del directo desde memoria/cache (0 operaciones KV)
     if (action === "admin_live_poll") {
       const { usernames } = body;
-      await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
+      await setWatchWindow(20);
 
       const streams = {};
       if (Array.isArray(usernames)) {
         await Promise.all(
           usernames.map(async (u) => {
-            const liveData = await store.get(`live:${u}`, { type: "json" });
-            if (liveData && Date.now() - liveData.updatedAt < 15000) {
+            const liveData = await getLiveFrame(u);
+            if (liveData) {
               streams[u] = liveData;
             }
           })
@@ -308,7 +379,7 @@ export async function onRequestPost(context) {
     }
 
     if (action === "admin_get") {
-      await store.put("admin_watch_until", String(Date.now() + 25000), { expirationTtl: 60 });
+      await setWatchWindow(20);
 
       const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
       const listUsers = await store.list({ prefix: "user:" });
@@ -487,7 +558,7 @@ export async function onRequestPost(context) {
 
     if (action === "admin_delete_user") {
       await store.delete(`user:${body.username}`);
-      await store.delete(`live:${body.username}`);
+      memoryLiveFrames.delete(body.username);
       return Response.json({ ok: true });
     }
 
