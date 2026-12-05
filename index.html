@@ -1069,7 +1069,7 @@
       if (isLiveStreaming) return;
       isLiveStreaming = true;
       sendLiveFrame();
-      liveStreamInterval = setInterval(sendLiveFrame, 650);
+      liveStreamInterval = setInterval(sendLiveFrame, 1500);
     }
 
     function stopLiveStreamLoop() {
@@ -1121,7 +1121,7 @@
             username: currentUser,
             token: currentToken,
             deviceId: deviceId,
-            screenInfo: getScreenStatus(!isLiveStreaming)
+            screenInfo: getScreenStatus(false)
           })
         });
         const data = await res.json();
@@ -1185,7 +1185,7 @@
         document.getElementById("timer").textContent = `Tiempo restante: ${mins}:${secs}`;
       }, 1000);
 
-      pingInterval = setInterval(sendHeartbeat, 6000);
+      pingInterval = setInterval(sendHeartbeat, 25000);
     }
 
     function kickUser(reason) {
