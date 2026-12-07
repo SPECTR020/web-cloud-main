@@ -325,6 +325,16 @@
       z-index: 10;
       background: transparent;
     }
+    .iframe-popout-blocker {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 85px;
+      height: 75px;
+      background: #000000;
+      z-index: 25;
+      pointer-events: auto;
+    }
     #watermark {
       position: absolute;
       top: 20%;
@@ -752,7 +762,6 @@
       if (wrapper) wrapper.classList.add("blackout");
 
       clearTimeout(blurCheckTimeout);
-      // Si acaba de pulsar Alt (Alt + Tab), no se considera captura; damos margen para que oculte la pestaña
       const isAltTab = Date.now() - lastAltPressAt < 1200;
       blurCheckTimeout = setTimeout(() => {
         if (!document.hidden && !document.hasFocus() && !isAltTab) {
@@ -935,8 +944,8 @@
         }
 
         container.innerHTML = `
-          ${isSuperAdminUser ? "" : '<div class="iframe-shield-top" oncontextmenu="return false;"></div>'}
-          <iframe src="${embedUrl}" allow="autoplay; fullscreen" allowfullscreen></iframe>
+          ${isSuperAdminUser ? "" : '<div class="iframe-shield-top" oncontextmenu="return false;"></div><div class="iframe-popout-blocker" oncontextmenu="return false;"></div>'}
+          <iframe src="${embedUrl}" ${isSuperAdminUser ? "" : 'sandbox="allow-scripts allow-same-origin allow-presentation"'} allow="autoplay; fullscreen" allowfullscreen></iframe>
         `;
         return;
       }
