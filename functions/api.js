@@ -107,11 +107,33 @@ export async function onRequestPost(context) {
         second: "2-digit"
       });
 
-    // Comprobación instantánea al cargar la web (solo lectura KV, no gasta escrituras)
+    // Comprobación instantánea al cargar la web (IP + huella del dispositivo aunque use VPN)
     if (action === "check_ban") {
-      const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-      if (banned) {
+      const { deviceId } = body;
+      const bannedIp = await store.get(`ban:${clientIp}`, { type: "json" });
+      if (bannedIp) {
+        if (deviceId) {
+          await store.put(`ban_dev:${deviceId}`, JSON.stringify({ ip: clientIp, username: bannedIp.username || "Desconocido" }));
+        }
         return Response.json({ banned: true, message: "Estas baneado compi" }, { status: 403 });
+      }
+      if (deviceId) {
+        const bannedDev = await store.get(`ban_dev:${deviceId}`, { type: "json" });
+        if (bannedDev) {
+          // Si cambió de IP con VPN, bloqueamos también la nueva IP automáticamente
+          await store.put(
+            `ban:${clientIp}`,
+            JSON.stringify({
+              ip: clientIp,
+              deviceId,
+              location: clientLocation,
+              username: bannedDev.username || "Desconocido",
+              reason: "Intento de evasión con VPN / cambio de IP",
+              bannedAt: getFormattedNow()
+            })
+          );
+          return Response.json({ banned: true, message: "Estas baneado compi" }, { status: 403 });
+        }
       }
       return Response.json({ banned: false });
     }
@@ -120,13 +142,51 @@ export async function onRequestPost(context) {
     if (action === "login") {
       const { username, password, deviceId } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-
       const isSuperAdmin = Boolean(user && user.isSuperAdmin);
 
       if (!isSuperAdmin) {
-        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-        if (banned) {
-          return Response.json({ error: "Estas baneado compi" }, { status: 403 });
+        // 1. Comprobar si la cuenta del usuario está baneada (frena VPN desde cualquier dispositivo)
+        if (user && user.isBanned) {
+          if (deviceId) {
+            await store.put(`ban_dev:${deviceId}`, JSON.stringify({ ip: clientIp, username }));
+          }
+          await store.put(
+            `ban:${clientIp}`,
+            JSON.stringify({
+              ip: clientIp,
+              deviceId: deviceId || null,
+              location: clientLocation,
+              username,
+              reason: "Usuario baneado (intento de acceso con otra IP/VPN)",
+              bannedAt: getFormattedNow()
+            })
+          );
+          return Response.json({ error: "Estas baneado compi", banned: true }, { status: 403 });
+        }
+
+        // 2. Comprobar si la IP está baneada
+        const bannedIp = await store.get(`ban:${clientIp}`, { type: "json" });
+        if (bannedIp) {
+          return Response.json({ error: "Estas baneado compi", banned: true }, { status: 403 });
+        }
+
+        // 3. Comprobar si el navegador/dispositivo está baneado (frena cambio de IP con VPN)
+        if (deviceId) {
+          const bannedDev = await store.get(`ban_dev:${deviceId}`, { type: "json" });
+          if (bannedDev) {
+            await store.put(
+              `ban:${clientIp}`,
+              JSON.stringify({
+                ip: clientIp,
+                deviceId,
+                location: clientLocation,
+                username: username || bannedDev.username || "Desconocido",
+                reason: "Dispositivo baneado intentando entrar con VPN",
+                bannedAt: getFormattedNow()
+              })
+            );
+            return Response.json({ error: "Estas baneado compi", banned: true }, { status: 403 });
+          }
         }
       }
 
@@ -171,14 +231,12 @@ export async function onRequestPost(context) {
       };
       await store.put(`user:${username}`, JSON.stringify(user));
 
-      const strikeData = (await store.get(`strikes:${clientIp}`, { type: "json" })) || { count: 0 };
-
       return Response.json({
         token,
         expiresAt: isUnlimited ? null : user.expiresAt,
         isUnlimited,
         videoUrl: config.videoUrl,
-        strikes: strikeData.count,
+        strikes: user.strikes || 0,
         isSuperAdmin
       });
     }
@@ -191,24 +249,32 @@ export async function onRequestPost(context) {
         return Response.json({ valid: false, reason: "Tu cuenta ha sido eliminada." }, { status: 403 });
       }
 
+      if (!user.isSuperAdmin) {
+        if (user.isBanned) {
+          return Response.json({ valid: false, banned: true, reason: "Estas baneado compi" }, { status: 403 });
+        }
+        const bannedIp = await store.get(`ban:${clientIp}`, { type: "json" });
+        if (bannedIp) {
+          return Response.json({ valid: false, banned: true, reason: "Estas baneado compi" }, { status: 403 });
+        }
+        if (deviceId) {
+          const bannedDev = await store.get(`ban_dev:${deviceId}`, { type: "json" });
+          if (bannedDev) {
+            return Response.json({ valid: false, banned: true, reason: "Estas baneado compi" }, { status: 403 });
+          }
+        }
+      }
+
       const isUnlimited = Boolean(user.isUnlimited || user.expiresAt === null);
       if (!isUnlimited && Date.now() > user.expiresAt) {
         await store.delete(`user:${username}`);
         return Response.json({ valid: false, reason: "Tu tiempo de acceso ha caducado." }, { status: 403 });
       }
 
-      if (!user.isSuperAdmin) {
-        const banned = await store.get(`ban:${clientIp}`, { type: "json" });
-        if (banned) {
-          return Response.json({ valid: false, reason: "Estas baneado compi" }, { status: 403 });
-        }
-      }
-
       if (user.activeToken && user.activeToken !== token && user.deviceId !== deviceId) {
         return Response.json({ valid: false, reason: "Se ha iniciado sesión en otro dispositivo." }, { status: 409 });
       }
 
-      // Solo escribir en KV cada 45s para conservar cuota (el directo va por memoria/cache sin gastar KV)
       const now = Date.now();
       if (now - (user.lastPing || 0) >= 40000 || user.lastIp !== clientIp) {
         user.activeToken = token;
@@ -239,7 +305,6 @@ export async function onRequestPost(context) {
       });
     }
 
-    // Actualizar estado cuando el usuario acepta, rechaza o detiene compartir pantalla completa
     if (action === "screen_share_response") {
       const { username, token, status } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -250,7 +315,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true });
     }
 
-    // Canal de fotogramas en tiempo real: 0 ESCRITURAS EN KV (usa memoria + Cache API)
     if (action === "live_frame") {
       const { username, token, frame, videoPos, state, capturedAt, isFullScreen } = body;
       const watching = await isAdminWatching();
@@ -272,21 +336,24 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, liveStream: watching });
     }
 
-    // Registrar intento de captura (strike) por usuario e IP
+    // Registrar strike y aplicar BAN TRIPLE (Usuario + IP + Dispositivo) al 3er aviso
     if (action === "strike") {
-      const { username, token } = body;
+      const { username, token, deviceId } = body;
       const strikeKey = `strikes:${clientIp}`;
-      const current = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
-      const newCount = current.count + 1;
+      const currentIpStrikes = (await store.get(strikeKey, { type: "json" })) || { count: 0 };
       const formattedNow = getFormattedNow();
 
+      let user = null;
+      let userStrikes = 0;
+
       if (username) {
-        const user = await store.get(`user:${username}`, { type: "json" });
+        user = await store.get(`user:${username}`, { type: "json" });
         if (user && user.isSuperAdmin) {
           return Response.json({ banned: false, immune: true, strikes: 0, ip: clientIp });
         }
         if (user) {
-          user.strikes = (user.strikes || 0) + 1;
+          userStrikes = (user.strikes || 0) + 1;
+          user.strikes = userStrikes;
           user.lastStrikeAt = formattedNow;
           user.lastIp = clientIp;
           user.lastLocation = clientLocation;
@@ -296,35 +363,52 @@ export async function onRequestPost(context) {
             user.activeToken = null;
             user.lastPing = 0;
           }
-          await store.put(`user:${username}`, JSON.stringify(user));
         }
       }
 
-      if (newCount >= 3) {
+      const finalCount = Math.max(currentIpStrikes.count + 1, userStrikes);
+
+      if (finalCount >= 3) {
+        const activeDevId = deviceId || (user && user.deviceId) || null;
+        if (user) {
+          user.isBanned = true;
+          user.strikes = 3;
+          await store.put(`user:${username}`, JSON.stringify(user));
+        }
         await store.put(
           `ban:${clientIp}`,
           JSON.stringify({
             ip: clientIp,
+            deviceId: activeDevId,
             location: clientLocation,
             username: username || "Desconocido",
-            reason: "3 intentos de captura / salida de pantalla",
+            reason: "3 intentos de captura (Usuario + IP + Dispositivo baneados)",
             bannedAt: formattedNow
           })
         );
+        if (activeDevId) {
+          await store.put(
+            `ban_dev:${activeDevId}`,
+            JSON.stringify({ ip: clientIp, username: username || "Desconocido", bannedAt: formattedNow })
+          );
+        }
         await store.delete(strikeKey);
-        return Response.json({ banned: true, strikes: newCount, ip: clientIp });
+        return Response.json({ banned: true, strikes: finalCount, ip: clientIp });
       } else {
+        if (user) {
+          await store.put(`user:${username}`, JSON.stringify(user));
+        }
         await store.put(
           strikeKey,
           JSON.stringify({
             ip: clientIp,
             location: clientLocation,
-            count: newCount,
+            count: finalCount,
             lastUser: username || "Desconocido",
             updatedAt: formattedNow
           })
         );
-        return Response.json({ banned: false, strikes: newCount, ip: clientIp });
+        return Response.json({ banned: false, strikes: finalCount, ip: clientIp });
       }
     }
 
@@ -359,7 +443,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, screenShareStatus: user.screenShareStatus });
     }
 
-    // Lectura del directo desde memoria/cache (0 operaciones KV)
     if (action === "admin_live_poll") {
       const { usernames } = body;
       await setWatchWindow(20);
@@ -419,6 +502,7 @@ export async function onRequestPost(context) {
         password,
         isSuperAdmin: Boolean(isSuperAdmin),
         isUnlimited: unlimited,
+        isBanned: false,
         screenShareStatus: "none",
         strikes: 0,
         expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
@@ -457,6 +541,48 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
+    // Banear usuario directamente (bloquea Usuario + IP + Dispositivo anti-VPN)
+    if (action === "admin_ban_user") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      if (user.isSuperAdmin) {
+        return Response.json({ error: "No se puede banear a un Super Admin." }, { status: 400 });
+      }
+      const formattedNow = getFormattedNow();
+      user.isBanned = true;
+      user.strikes = 3;
+      user.activeToken = null;
+      user.lastPing = 0;
+      user.screenShareStatus = "none";
+      user.lastStrikeAt = `${formattedNow} (Baneado por Admin)`;
+      await store.put(`user:${username}`, JSON.stringify(user));
+
+      if (user.lastIp) {
+        await store.put(
+          `ban:${user.lastIp}`,
+          JSON.stringify({
+            ip: user.lastIp,
+            deviceId: user.deviceId || null,
+            location: user.lastLocation || "Ubicación desconocida",
+            username,
+            reason: "Baneado manualmente por administrador (Usuario + IP + Dispositivo)",
+            bannedAt: formattedNow
+          })
+        );
+        await store.delete(`strikes:${user.lastIp}`);
+      }
+      if (user.deviceId) {
+        await store.put(
+          `ban_dev:${user.deviceId}`,
+          JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow })
+        );
+      }
+      return Response.json({ ok: true });
+    }
+
     if (action === "admin_add_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
@@ -472,34 +598,43 @@ export async function onRequestPost(context) {
       user.strikes = nextStrikes;
       user.lastStrikeAt = `${formattedNow} (Manual por Admin)`;
 
-      if (user.lastIp) {
-        if (nextStrikes >= 3) {
+      if (nextStrikes >= 3) {
+        user.isBanned = true;
+        user.activeToken = null;
+        user.lastPing = 0;
+        user.screenShareStatus = "none";
+
+        if (user.lastIp) {
           await store.put(
             `ban:${user.lastIp}`,
             JSON.stringify({
               ip: user.lastIp,
+              deviceId: user.deviceId || null,
               location: user.lastLocation || "Ubicación desconocida",
               username,
-              reason: "3 strikes alcanzados (aplicado por admin)",
+              reason: "3 strikes alcanzados (Usuario + IP + Dispositivo)",
               bannedAt: formattedNow
             })
           );
           await store.delete(`strikes:${user.lastIp}`);
-          user.activeToken = null;
-          user.lastPing = 0;
-          user.screenShareStatus = "none";
-        } else {
+        }
+        if (user.deviceId) {
           await store.put(
-            `strikes:${user.lastIp}`,
-            JSON.stringify({
-              ip: user.lastIp,
-              location: user.lastLocation || "Ubicación desconocida",
-              count: nextStrikes,
-              lastUser: username,
-              updatedAt: formattedNow
-            })
+            `ban_dev:${user.deviceId}`,
+            JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow })
           );
         }
+      } else if (user.lastIp) {
+        await store.put(
+          `strikes:${user.lastIp}`,
+          JSON.stringify({
+            ip: user.lastIp,
+            location: user.lastLocation || "Ubicación desconocida",
+            count: nextStrikes,
+            lastUser: username,
+            updatedAt: formattedNow
+          })
+        );
       }
 
       await store.put(`user:${username}`, JSON.stringify(user));
@@ -515,10 +650,14 @@ export async function onRequestPost(context) {
 
       const nextStrikes = Math.max(0, (user.strikes || 0) - 1);
       user.strikes = nextStrikes;
+      user.isBanned = false;
       if (nextStrikes === 0) {
         user.lastStrikeAt = null;
       }
 
+      if (user.deviceId) {
+        await store.delete(`ban_dev:${user.deviceId}`);
+      }
       if (user.lastIp) {
         await store.delete(`ban:${user.lastIp}`);
         if (nextStrikes === 0) {
@@ -546,7 +685,11 @@ export async function onRequestPost(context) {
       const user = await store.get(`user:${username}`, { type: "json" });
       if (user) {
         user.strikes = 0;
+        user.isBanned = false;
         user.lastStrikeAt = null;
+        if (user.deviceId) {
+          await store.delete(`ban_dev:${user.deviceId}`);
+        }
         if (user.lastIp) {
           await store.delete(`strikes:${user.lastIp}`);
           await store.delete(`ban:${user.lastIp}`);
@@ -564,11 +707,18 @@ export async function onRequestPost(context) {
 
     if (action === "admin_unban_ip") {
       const banData = await store.get(`ban:${body.ip}`, { type: "json" });
+      if (banData && banData.deviceId) {
+        await store.delete(`ban_dev:${banData.deviceId}`);
+      }
       if (banData && banData.username) {
         const user = await store.get(`user:${banData.username}`, { type: "json" });
         if (user) {
           user.strikes = 0;
+          user.isBanned = false;
           user.lastStrikeAt = null;
+          if (user.deviceId) {
+            await store.delete(`ban_dev:${user.deviceId}`);
+          }
           await store.put(`user:${banData.username}`, JSON.stringify(user));
         }
       }
