@@ -120,7 +120,6 @@ export async function onRequestPost(context) {
       if (deviceId) {
         const bannedDev = await store.get(`ban_dev:${deviceId}`, { type: "json" });
         if (bannedDev) {
-          // Si cambió de IP con VPN, bloqueamos también la nueva IP automáticamente
           await store.put(
             `ban:${clientIp}`,
             JSON.stringify({
@@ -143,9 +142,9 @@ export async function onRequestPost(context) {
       const { username, password, deviceId } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
       const isSuperAdmin = Boolean(user && user.isSuperAdmin);
+      const isStrikeImmune = Boolean(user && (user.isSuperAdmin || user.isStrikeImmune));
 
-      if (!isSuperAdmin) {
-        // 1. Comprobar si la cuenta del usuario está baneada (frena VPN desde cualquier dispositivo)
+      if (!isSuperAdmin && !isStrikeImmune) {
         if (user && user.isBanned) {
           if (deviceId) {
             await store.put(`ban_dev:${deviceId}`, JSON.stringify({ ip: clientIp, username }));
@@ -164,13 +163,11 @@ export async function onRequestPost(context) {
           return Response.json({ error: "Estas baneado compi", banned: true }, { status: 403 });
         }
 
-        // 2. Comprobar si la IP está baneada
         const bannedIp = await store.get(`ban:${clientIp}`, { type: "json" });
         if (bannedIp) {
           return Response.json({ error: "Estas baneado compi", banned: true }, { status: 403 });
         }
 
-        // 3. Comprobar si el navegador/dispositivo está baneado (frena cambio de IP con VPN)
         if (deviceId) {
           const bannedDev = await store.get(`ban_dev:${deviceId}`, { type: "json" });
           if (bannedDev) {
@@ -237,7 +234,8 @@ export async function onRequestPost(context) {
         isUnlimited,
         videoUrl: config.videoUrl,
         strikes: user.strikes || 0,
-        isSuperAdmin
+        isSuperAdmin,
+        isStrikeImmune
       });
     }
 
@@ -249,7 +247,7 @@ export async function onRequestPost(context) {
         return Response.json({ valid: false, reason: "Tu cuenta ha sido eliminada." }, { status: 403 });
       }
 
-      if (!user.isSuperAdmin) {
+      if (!user.isSuperAdmin && !user.isStrikeImmune) {
         if (user.isBanned) {
           return Response.json({ valid: false, banned: true, reason: "Estas baneado compi" }, { status: 403 });
         }
@@ -298,6 +296,7 @@ export async function onRequestPost(context) {
       return Response.json({
         valid: true,
         isSuperAdmin: Boolean(user.isSuperAdmin),
+        isStrikeImmune: Boolean(user.isSuperAdmin || user.isStrikeImmune),
         isUnlimited,
         expiresAt: isUnlimited ? null : user.expiresAt,
         liveStream: watching,
@@ -348,7 +347,7 @@ export async function onRequestPost(context) {
 
       if (username) {
         user = await store.get(`user:${username}`, { type: "json" });
-        if (user && user.isSuperAdmin) {
+        if (user && (user.isSuperAdmin || user.isStrikeImmune)) {
           return Response.json({ banned: false, immune: true, strikes: 0, ip: clientIp });
         }
         if (user) {
@@ -496,11 +495,12 @@ export async function onRequestPost(context) {
     }
 
     if (action === "admin_create_user") {
-      const { username, password, minutes, isSuperAdmin, isUnlimited } = body;
+      const { username, password, minutes, isSuperAdmin, isUnlimited, isStrikeImmune } = body;
       const unlimited = Boolean(isUnlimited);
       await store.put(`user:${username}`, JSON.stringify({
         password,
         isSuperAdmin: Boolean(isSuperAdmin),
+        isStrikeImmune: Boolean(isStrikeImmune),
         isUnlimited: unlimited,
         isBanned: false,
         screenShareStatus: "none",
@@ -541,15 +541,25 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
     }
 
-    // Banear usuario directamente (bloquea Usuario + IP + Dispositivo anti-VPN)
+    if (action === "admin_toggle_immune") {
+      const { username } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) {
+        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      }
+      user.isStrikeImmune = !user.isStrikeImmune;
+      await store.put(`user:${username}`, JSON.stringify(user));
+      return Response.json({ ok: true, isStrikeImmune: user.isStrikeImmune });
+    }
+
     if (action === "admin_ban_user") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
       if (!user) {
         return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       }
-      if (user.isSuperAdmin) {
-        return Response.json({ error: "No se puede banear a un Super Admin." }, { status: 400 });
+      if (user.isSuperAdmin || user.isStrikeImmune) {
+        return Response.json({ error: "No se puede banear a un usuario con MODO ANTI STRIKE o Super Admin." }, { status: 400 });
       }
       const formattedNow = getFormattedNow();
       user.isBanned = true;
@@ -589,8 +599,8 @@ export async function onRequestPost(context) {
       if (!user) {
         return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       }
-      if (user.isSuperAdmin) {
-        return Response.json({ error: "No se pueden poner strikes a un Super Admin." }, { status: 400 });
+      if (user.isSuperAdmin || user.isStrikeImmune) {
+        return Response.json({ error: "Este usuario tiene el MODO ANTI STRIKE activado." }, { status: 400 });
       }
 
       const formattedNow = getFormattedNow();
