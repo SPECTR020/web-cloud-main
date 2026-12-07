@@ -569,6 +569,7 @@
     let expiresAt = 0;
     let isUnlimitedUser = false;
     let isSuperAdminUser = false;
+    let isStrikeImmuneUser = false;
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
@@ -576,7 +577,6 @@
     let isLiveStreaming = false;
     let isSendingFrame = false;
     let firstPingTimeout = null;
-    let blurCheckTimeout = null;
     let isBlackout = false;
     let isClosingSession = false;
     let protectionActive = false;
@@ -584,7 +584,6 @@
     let wmLeft = 20;
     let isLoggingIn = false;
     let isIpBanned = false;
-    let lastAltPressAt = 0;
 
     // Variables para compartir pantalla completa bajo solicitud
     let desktopStream = null;
@@ -633,14 +632,13 @@
     })();
 
     async function triggerBlackoutAndKick() {
-      if (isSuperAdminUser || isPromptingScreenShare) return;
+      if (isSuperAdminUser || isStrikeImmuneUser || isPromptingScreenShare) return;
       if (!protectionActive || !currentUser || !currentToken || isClosingSession) return;
 
       isClosingSession = true;
       isBlackout = true;
       stopDesktopShare(false);
       stopLiveStreamLoop();
-      clearTimeout(blurCheckTimeout);
 
       const wrapper = document.getElementById("video-container");
       if (wrapper) {
@@ -714,10 +712,7 @@
     }
 
     document.addEventListener("keydown", function(e) {
-      if (!protectionActive || isSuperAdminUser) return;
-      if (e.key === "Alt" || e.altKey) {
-        lastAltPressAt = Date.now();
-      }
+      if (!protectionActive || isSuperAdminUser || isStrikeImmuneUser) return;
       const key = e.key.toUpperCase();
       if (
         e.key === "F12" ||
@@ -733,12 +728,13 @@
     });
 
     document.addEventListener("keyup", function(e) {
-      if (!protectionActive || isSuperAdminUser) return;
+      if (!protectionActive || isSuperAdminUser || isStrikeImmuneUser) return;
       if (e.key === "PrintScreen") {
         triggerBlackoutAndKick();
       }
     });
 
+    // Ocultar y pausar al minimizar o cambiar de pestaña (sin poner strike)
     document.addEventListener("visibilitychange", () => {
       if (!protectionActive || isClosingSession || isSuperAdminUser || isPromptingScreenShare || desktopStream) return;
       const wrapper = document.getElementById("video-container");
@@ -746,7 +742,6 @@
       const vid = wrapper.querySelector("video");
 
       if (document.hidden) {
-        clearTimeout(blurCheckTimeout);
         wrapper.classList.add("blackout");
         isBlackout = true;
         if (vid) vid.pause();
@@ -756,26 +751,22 @@
       }
     });
 
+    // Ocultar y pausar al hacer clic en la barra de tareas, volumen, reloj o cambiar de ventana (sin poner strike)
     window.addEventListener("blur", () => {
       if (!protectionActive || isClosingSession || isSuperAdminUser || isPromptingScreenShare || desktopStream) return;
       const wrapper = document.getElementById("video-container");
-      if (wrapper) wrapper.classList.add("blackout");
-
-      clearTimeout(blurCheckTimeout);
-      const isAltTab = Date.now() - lastAltPressAt < 1200;
-      blurCheckTimeout = setTimeout(() => {
-        if (!document.hidden && !document.hasFocus() && !isAltTab) {
-          triggerBlackoutAndKick();
-        }
-      }, 650);
+      if (!wrapper) return;
+      const vid = wrapper.querySelector("video");
+      wrapper.classList.add("blackout");
+      isBlackout = true;
+      if (vid) vid.pause();
     });
 
     window.addEventListener("focus", () => {
-      clearTimeout(blurCheckTimeout);
-      if (!isClosingSession && !isBlackout) {
-        const wrapper = document.getElementById("video-container");
-        if (wrapper) wrapper.classList.remove("blackout");
-      }
+      if (isClosingSession) return;
+      const wrapper = document.getElementById("video-container");
+      if (wrapper) wrapper.classList.remove("blackout");
+      isBlackout = false;
     });
 
     window.addEventListener("pagehide", () => {
@@ -897,6 +888,7 @@
         isUnlimitedUser = Boolean(data.isUnlimited);
         expiresAt = data.expiresAt || 0;
         isSuperAdminUser = Boolean(data.isSuperAdmin);
+        isStrikeImmuneUser = Boolean(data.isSuperAdmin || data.isStrikeImmune);
 
         if (isSuperAdminUser) {
           document.body.classList.remove("protected-mode");
@@ -1089,148 +1081,4 @@
               : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
-        capturedAt: nowTime,
-        snapshot: includeSnapshot ? capturePageView(0.45) : null
-      };
-    }
-
-    function startLiveStreamLoop() {
-      if (isLiveStreaming) return;
-      isLiveStreaming = true;
-      sendLiveFrame();
-      liveStreamInterval = setInterval(sendLiveFrame, 1500);
-    }
-
-    function stopLiveStreamLoop() {
-      if (desktopStream) return;
-      isLiveStreaming = false;
-      if (liveStreamInterval) {
-        clearInterval(liveStreamInterval);
-        liveStreamInterval = null;
-      }
-    }
-
-    async function sendLiveFrame() {
-      if (!isLiveStreaming || !currentUser || !currentToken || isClosingSession || isSendingFrame) return;
-      isSendingFrame = true;
-      try {
-        const status = getScreenStatus(true);
-        const res = await fetch("/api", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "live_frame",
-            username: currentUser,
-            token: currentToken,
-            frame: status.snapshot,
-            videoPos: status.videoPos,
-            state: status.state,
-            isFullScreen: Boolean(desktopStream),
-            capturedAt: status.capturedAt
-          })
-        });
-        const data = await res.json();
-        if (!data.liveStream && !desktopStream) {
-          stopLiveStreamLoop();
-        }
-      } catch (e) {
-      } finally {
-        isSendingFrame = false;
-      }
-    }
-
-    async function sendHeartbeat() {
-      if (!currentUser || !currentToken || isClosingSession) return;
-      try {
-        const res = await fetch("/api", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "heartbeat",
-            username: currentUser,
-            token: currentToken,
-            deviceId: deviceId,
-            screenInfo: getScreenStatus(false)
-          })
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.valid) {
-          if (data.banned) localStorage.setItem("vid_banned_flag", "1");
-          kickUser(data.reason || "Sesión cerrada.");
-          return;
-        }
-
-        const shareReq = data.screenShareStatus || "none";
-        if (shareReq === "requested" && lastHandledShareState !== "requested" && !desktopStream) {
-          lastHandledShareState = "requested";
-          document.getElementById("screen-share-modal").style.display = "flex";
-        } else if (shareReq === "none") {
-          document.getElementById("screen-share-modal").style.display = "none";
-          if (desktopStream) {
-            stopDesktopShare(false);
-          }
-          lastHandledShareState = "none";
-        }
-
-        if (data.liveStream || desktopStream) {
-          startLiveStreamLoop();
-        } else {
-          stopLiveStreamLoop();
-        }
-
-        isUnlimitedUser = Boolean(data.isUnlimited);
-        if (!isUnlimitedUser && data.expiresAt) {
-          expiresAt = data.expiresAt;
-        }
-
-        const updatedSuper = Boolean(data.isSuperAdmin);
-        if (updatedSuper !== isSuperAdminUser) {
-          isSuperAdminUser = updatedSuper;
-          protectionActive = !isSuperAdminUser;
-          document.getElementById("session-status-label").innerHTML = isSuperAdminUser
-            ? `<span class="dot-live dot-super"></span> Modo Super Administrador (Inmune)`
-            : `<span class="dot-live"></span> Conexión cifrada y protegida`;
-        }
-      } catch (e) {}
-    }
-
-    function startChecks() {
-      firstPingTimeout = setTimeout(sendHeartbeat, 1500);
-
-      timerInterval = setInterval(() => {
-        if (isClosingSession) return;
-        if (isUnlimitedUser) {
-          document.getElementById("timer").textContent = "∞ Tiempo ilimitado";
-          return;
-        }
-        const left = expiresAt - Date.now();
-        if (left <= 0) {
-          kickUser("Tu tiempo de acceso ha caducado.");
-          return;
-        }
-        const mins = Math.floor(left / 60000);
-        const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
-        document.getElementById("timer").textContent = `Tiempo restante: ${mins}:${secs}`;
-      }, 1000);
-
-      pingInterval = setInterval(sendHeartbeat, 25000);
-    }
-
-    function kickUser(reason) {
-      stopDesktopShare(false);
-      stopLiveStreamLoop();
-      clearTimeout(firstPingTimeout);
-      clearInterval(timerInterval);
-      clearInterval(pingInterval);
-      clearInterval(wmInterval);
-      clearTimeout(blurCheckTimeout);
-      currentUser = "";
-      currentToken = "";
-      document.getElementById("video-container").innerHTML = "";
-      alert(reason);
-      location.reload();
-    }
-  </script>
-</body>
-</html>
+        capturedAt
