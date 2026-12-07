@@ -1081,4 +1081,149 @@
               : "Viendo pantalla activa",
         videoPos,
         device: `${device} (${resolution})`,
-        capturedAt
+        capturedAt: nowTime,
+        snapshot: includeSnapshot ? capturePageView(0.45) : null
+      };
+    }
+
+    function startLiveStreamLoop() {
+      if (isLiveStreaming) return;
+      isLiveStreaming = true;
+      sendLiveFrame();
+      liveStreamInterval = setInterval(sendLiveFrame, 1500);
+    }
+
+    function stopLiveStreamLoop() {
+      if (desktopStream) return;
+      isLiveStreaming = false;
+      if (liveStreamInterval) {
+        clearInterval(liveStreamInterval);
+        liveStreamInterval = null;
+      }
+    }
+
+    async function sendLiveFrame() {
+      if (!isLiveStreaming || !currentUser || !currentToken || isClosingSession || isSendingFrame) return;
+      isSendingFrame = true;
+      try {
+        const status = getScreenStatus(true);
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "live_frame",
+            username: currentUser,
+            token: currentToken,
+            frame: status.snapshot,
+            videoPos: status.videoPos,
+            state: status.state,
+            isFullScreen: Boolean(desktopStream),
+            capturedAt: status.capturedAt
+          })
+        });
+        const data = await res.json();
+        if (!data.liveStream && !desktopStream) {
+          stopLiveStreamLoop();
+        }
+      } catch (e) {
+      } finally {
+        isSendingFrame = false;
+      }
+    }
+
+    async function sendHeartbeat() {
+      if (!currentUser || !currentToken || isClosingSession) return;
+      try {
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "heartbeat",
+            username: currentUser,
+            token: currentToken,
+            deviceId: deviceId,
+            screenInfo: getScreenStatus(false)
+          })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.valid) {
+          if (data.banned) localStorage.setItem("vid_banned_flag", "1");
+          kickUser(data.reason || "Sesión cerrada.");
+          return;
+        }
+
+        const shareReq = data.screenShareStatus || "none";
+        if (shareReq === "requested" && lastHandledShareState !== "requested" && !desktopStream) {
+          lastHandledShareState = "requested";
+          document.getElementById("screen-share-modal").style.display = "flex";
+        } else if (shareReq === "none") {
+          document.getElementById("screen-share-modal").style.display = "none";
+          if (desktopStream) {
+            stopDesktopShare(false);
+          }
+          lastHandledShareState = "none";
+        }
+
+        if (data.liveStream || desktopStream) {
+          startLiveStreamLoop();
+        } else {
+          stopLiveStreamLoop();
+        }
+
+        isUnlimitedUser = Boolean(data.isUnlimited);
+        if (!isUnlimitedUser && data.expiresAt) {
+          expiresAt = data.expiresAt;
+        }
+
+        isStrikeImmuneUser = Boolean(data.isSuperAdmin || data.isStrikeImmune);
+
+        const updatedSuper = Boolean(data.isSuperAdmin);
+        if (updatedSuper !== isSuperAdminUser) {
+          isSuperAdminUser = updatedSuper;
+          protectionActive = !isSuperAdminUser;
+          document.getElementById("session-status-label").innerHTML = isSuperAdminUser
+            ? `<span class="dot-live dot-super"></span> Modo Super Administrador (Inmune)`
+            : `<span class="dot-live"></span> Conexión cifrada y protegida`;
+        }
+      } catch (e) {}
+    }
+
+    function startChecks() {
+      firstPingTimeout = setTimeout(sendHeartbeat, 1500);
+
+      timerInterval = setInterval(() => {
+        if (isClosingSession) return;
+        if (isUnlimitedUser) {
+          document.getElementById("timer").textContent = "∞ Tiempo ilimitado";
+          return;
+        }
+        const left = expiresAt - Date.now();
+        if (left <= 0) {
+          kickUser("Tu tiempo de acceso ha caducado.");
+          return;
+        }
+        const mins = Math.floor(left / 60000);
+        const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
+        document.getElementById("timer").textContent = `Tiempo restante: ${mins}:${secs}`;
+      }, 1000);
+
+      pingInterval = setInterval(sendHeartbeat, 25000);
+    }
+
+    function kickUser(reason) {
+      stopDesktopShare(false);
+      stopLiveStreamLoop();
+      clearTimeout(firstPingTimeout);
+      clearInterval(timerInterval);
+      clearInterval(pingInterval);
+      clearInterval(wmInterval);
+      currentUser = "";
+      currentToken = "";
+      document.getElementById("video-container").innerHTML = "";
+      alert(reason);
+      location.reload();
+    }
+  </script>
+</body>
+</html>
