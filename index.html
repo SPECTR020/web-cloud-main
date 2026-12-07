@@ -574,6 +574,7 @@
     let wmLeft = 20;
     let isLoggingIn = false;
     let isIpBanned = false;
+    let lastAltPressAt = 0;
 
     // Variables para compartir pantalla completa bajo solicitud
     let desktopStream = null;
@@ -583,6 +584,7 @@
 
     function showBannedState(msg) {
       isIpBanned = true;
+      localStorage.setItem("vid_banned_flag", "1");
       const err = document.getElementById("error-msg");
       const btn = document.getElementById("btn-login");
       const userInp = document.getElementById("username");
@@ -605,13 +607,19 @@
         const res = await fetch("/api", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "check_ban" })
+          body: JSON.stringify({ action: "check_ban", deviceId })
         });
         const data = await res.json();
         if (res.status === 403 || data.banned) {
           showBannedState(data.message || "Estas baneado compi");
+        } else {
+          localStorage.removeItem("vid_banned_flag");
         }
-      } catch (e) {}
+      } catch (e) {
+        if (localStorage.getItem("vid_banned_flag") === "1") {
+          showBannedState("Estas baneado compi");
+        }
+      }
     })();
 
     async function triggerBlackoutAndKick() {
@@ -659,16 +667,18 @@
         body: JSON.stringify({
           action: "strike",
           username: userToReport,
-          token: tokenToReport
+          token: tokenToReport,
+          deviceId
         })
       })
         .then(r => r.json())
         .then(data => {
           if (data.banned) {
+            localStorage.setItem("vid_banned_flag", "1");
             strikeInfo.textContent = "Aviso 3 de 3: Estas baneado compi";
             strikeInfo.style.color = "#ef4444";
           } else {
-            strikeInfo.textContent = `Aviso ${data.strikes} de 3 — Al tercer intento se bloqueará tu IP.`;
+            strikeInfo.textContent = `Aviso ${data.strikes} de 3 — Al tercer intento se bloqueará tu cuenta e IP.`;
           }
         })
         .catch(() => {
@@ -695,6 +705,9 @@
 
     document.addEventListener("keydown", function(e) {
       if (!protectionActive || isSuperAdminUser) return;
+      if (e.key === "Alt" || e.altKey) {
+        lastAltPressAt = Date.now();
+      }
       const key = e.key.toUpperCase();
       if (
         e.key === "F12" ||
@@ -735,16 +748,25 @@
 
     window.addEventListener("blur", () => {
       if (!protectionActive || isClosingSession || isSuperAdminUser || isPromptingScreenShare || desktopStream) return;
+      const wrapper = document.getElementById("video-container");
+      if (wrapper) wrapper.classList.add("blackout");
+
       clearTimeout(blurCheckTimeout);
+      // Si acaba de pulsar Alt (Alt + Tab), no se considera captura; damos margen para que oculte la pestaña
+      const isAltTab = Date.now() - lastAltPressAt < 1200;
       blurCheckTimeout = setTimeout(() => {
-        if (!document.hidden && !document.hasFocus()) {
+        if (!document.hidden && !document.hasFocus() && !isAltTab) {
           triggerBlackoutAndKick();
         }
-      }, 250);
+      }, 650);
     });
 
     window.addEventListener("focus", () => {
       clearTimeout(blurCheckTimeout);
+      if (!isClosingSession && !isBlackout) {
+        const wrapper = document.getElementById("video-container");
+        if (wrapper) wrapper.classList.remove("blackout");
+      }
     });
 
     window.addEventListener("pagehide", () => {
@@ -793,7 +815,6 @@
         await notifyShareStatus("active");
         startLiveStreamLoop();
 
-        // Si el usuario pulsa "Dejar de compartir" en la barra flotante del navegador
         stream.getVideoTracks()[0].addEventListener("ended", () => {
           stopDesktopShare(true);
         });
@@ -851,8 +872,8 @@
         const data = await res.json();
 
         if (!res.ok) {
-          if (res.status === 403 && data.error === "Estas baneado compi") {
-            showBannedState(data.error);
+          if (res.status === 403 && (data.banned || data.error === "Estas baneado compi")) {
+            showBannedState(data.error || "Estas baneado compi");
             return;
           }
           err.textContent = data.error || "Error al iniciar sesión.";
@@ -963,7 +984,6 @@
 
     function capturePageView(quality = 0.45) {
       try {
-        // Si el usuario aceptó compartir su pantalla completa, capturamos directamente su escritorio
         if (desktopStream && desktopVideoEl && desktopVideoEl.readyState >= 2) {
           const dCanvas = document.createElement("canvas");
           dCanvas.width = 640;
@@ -1127,11 +1147,11 @@
         const data = await res.json();
 
         if (!res.ok || !data.valid) {
+          if (data.banned) localStorage.setItem("vid_banned_flag", "1");
           kickUser(data.reason || "Sesión cerrada.");
           return;
         }
 
-        // Comprobar si el admin ha solicitado o cortado la pantalla completa
         const shareReq = data.screenShareStatus || "none";
         if (shareReq === "requested" && lastHandledShareState !== "requested" && !desktopStream) {
           lastHandledShareState = "requested";
