@@ -522,7 +522,7 @@
         </svg>
       </div>
       <h2 style="font-size:1.6rem; margin-bottom:6px;">Command Center</h2>
-      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, pantalla en vivo y seguridad IP</p>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, pantalla en vivo y seguridad anti-VPN</p>
       <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
       <button type="submit" style="width:100%; margin-top:6px;">Acceder al Panel</button>
       <div class="error" id="login-err"></div>
@@ -619,13 +619,13 @@
       <div class="card">
         <div class="section-head">
           <span class="step-num">05</span>
-          <h3>Strikes por Usuario e IPs Bloqueadas</h3>
+          <h3>Strikes por Usuario e IPs Bloqueadas (Anti-VPN)</h3>
         </div>
         <h4>Gestión de Strikes por Usuario</h4>
         <div id="user-strikes-list">
           <p style="color:var(--muted);">Cargando strikes...</p>
         </div>
-        <h4>IPs Bloqueadas (3 avisos de captura)</h4>
+        <h4>IPs Bloqueadas (Bloqueo triple: Usuario + IP + Dispositivo)</h4>
         <div id="bans-list">
           <p style="color:var(--muted);">No hay ninguna IP bloqueada.</p>
         </div>
@@ -793,7 +793,7 @@
         list.innerHTML = data.users.map(u => {
           const isUnlimited = Boolean(u.isUnlimited || u.expiresAt === null);
           const minsLeft = isUnlimited ? null : Math.max(0, Math.round((u.expiresAt - now) / 60000));
-          const isOnline = u.activeToken && (now - u.lastPing < 65000);
+          const isOnline = !u.isBanned && u.activeToken && (now - u.lastPing < 65000);
           const info = u.screenInfo || {};
           const isBlack = info.state && info.state.includes("negro");
           const shareState = u.screenShareStatus || "none";
@@ -815,7 +815,9 @@
           }
 
           let badge = `<span class="badge badge-offline">Desconectado</span>`;
-          if (isOnline) {
+          if (u.isBanned || (u.strikes || 0) >= 3) {
+            badge = `<span class="badge badge-banned">⛔ BANEADO (Anti-VPN)</span>`;
+          } else if (isOnline) {
             onlineCount++;
             currentOnline.push(u.username);
             badge = isBlack
@@ -842,10 +844,10 @@
                 <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
                 <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
                 <div class="capture-meta">
-                  <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"} &nbsp;•&nbsp;
+                  <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"}  • 
                   <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span><br>
                   <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
-                  <strong>Vídeo:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span> &nbsp;•&nbsp;
+                  <strong>Vídeo:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span>  • 
                   <strong>Equipo:</strong> ${info.device || "-"}
                 </div>
               </div>
@@ -856,6 +858,12 @@
             ? (shareState === "active" || shareState === "requested"
                 ? `<button class="btn-warn" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
                 : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`)
+            : "";
+
+          const banBtn = !u.isSuperAdmin
+            ? (u.isBanned || (u.strikes || 0) >= 3
+                ? `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">✓ Desbanear Cuenta</button>`
+                : `<button class="btn-danger" onclick="banUser('${u.username}')">⛔ Banear</button>`)
             : "";
 
           return `
@@ -874,13 +882,14 @@
               </div>
               <div class="user-actions">
                 ${screenBtnList}
+                ${banBtn}
                 <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
                   ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
                 </button>
                 <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
                   ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
                 </button>
-                <button class="btn-danger" onclick="deleteUser('${u.username}')">Expulsar / Borrar</button>
+                <button class="btn-danger" onclick="deleteUser('${u.username}')">Borrar</button>
               </div>
             </div>
           `;
@@ -894,20 +903,20 @@
           let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
           if (u.isSuperAdmin) {
             strikeBadge = `<span class="badge badge-super">🛡️ Inmune</span>`;
-          } else if (strikeCount >= 3) {
-            strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Baneado)</span>`;
+          } else if (u.isBanned || strikeCount >= 3) {
+            strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Cuenta + IP + PC Baneados)</span>`;
           } else if (strikeCount > 0) {
             strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
           }
 
           let actionButtons = "";
           if (!u.isSuperAdmin) {
-            if (strikeCount < 3) {
+            if (strikeCount < 3 && !u.isBanned) {
               actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
             }
-            if (strikeCount > 0) {
+            if (strikeCount > 0 || u.isBanned) {
               actionButtons += `<button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>`;
-              actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Quitar Todos (0/3)</button>`;
+              actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Desbanear / Limpiar (0/3)</button>`;
             }
           }
 
@@ -920,7 +929,7 @@
                   ${u.lastIp ? `<span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12.5px;"> • IP: ${u.lastIp}</span>` : ""}
                 </div>
                 <div style="font-size:12.5px; color:var(--muted); margin-top:5px;">
-                  ${strikeCount > 0
+                  ${strikeCount > 0 || u.isBanned
                     ? `Última infracción: <strong style="color:#e2e8f0;">${u.lastStrikeAt || u.lastSeen || "Registrada"}</strong> • 📍 ${u.lastLocation || "Ubicación desconocida"}`
                     : "Sin infracciones registradas."}
                 </div>
@@ -943,7 +952,7 @@
                 Usuario infractor: <strong style="color:#e2e8f0;">${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
               </div>
             </div>
-            <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear IP</button>
+            <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear Todo</button>
           </div>
         `).join("");
       }
@@ -958,6 +967,11 @@
 
     async function requestFullScreen(username, mode) {
       await api({ action: "admin_request_screen", username, mode });
+      loadData();
+    }
+
+    async function banUser(username) {
+      await api({ action: "admin_ban_user", username });
       loadData();
     }
 
