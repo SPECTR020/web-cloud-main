@@ -238,7 +238,7 @@
 
     .checkbox-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 10px;
       margin: 4px 0 16px 0;
     }
@@ -268,6 +268,15 @@
     .checkbox-row.cyan:hover {
       background: rgba(6, 182, 212, 0.15);
       border-color: rgba(6, 182, 212, 0.48);
+    }
+    .checkbox-row.green {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.28);
+      color: #bbf7d0;
+    }
+    .checkbox-row.green:hover {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.48);
     }
     .checkbox-row input[type="checkbox"] {
       width: 18px;
@@ -314,6 +323,16 @@
       font-size: 13px;
     }
     .btn-super:hover { background: #7e22ce; color: #fff; filter: none; }
+
+    .btn-immune {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.38);
+      box-shadow: none;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-immune:hover { background: #15803d; color: #fff; filter: none; }
 
     .btn-unlimited {
       background: rgba(6, 182, 212, 0.14);
@@ -413,6 +432,7 @@
     .badge-offline { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .badge-banned { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .badge-super { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .badge-immune { background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.45); }
     .badge-unlimited { background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.45); }
     .badge-fullscreen { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.5); }
     .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
@@ -580,11 +600,15 @@
         <div class="checkbox-grid">
           <label class="checkbox-row cyan">
             <input type="checkbox" id="new-unlimited" onchange="document.getElementById('new-mins').disabled = this.checked;">
-            <span>∞ Tiempo ilimitado (Acceso sin fecha de caducidad)</span>
+            <span>∞ Tiempo ilimitado (Sin caducidad)</span>
+          </label>
+          <label class="checkbox-row green">
+            <input type="checkbox" id="new-immune">
+            <span>🔰 MODO ANTI STRIKE (Inmune a strikes y bans)</span>
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="new-super">
-            <span>🛡️ Modo Super Administrador (Inmune a expulsiones y baneos)</span>
+            <span>🛡️ Modo Super Administrador (Control total)</span>
           </label>
         </div>
         <button onclick="createUser()">Crear Acceso</button>
@@ -639,7 +663,6 @@
   </footer>
 
   <script>
-    // Efecto máquina de escribir en el título de la pestaña
     (function animateTabTitle() {
       const fullText = "FUCK FEKAS";
       let index = 0;
@@ -801,6 +824,9 @@
           const superBadge = u.isSuperAdmin
             ? `<span class="badge badge-super">🛡️ Super Admin</span>`
             : "";
+          const immuneBadge = u.isStrikeImmune && !u.isSuperAdmin
+            ? `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>`
+            : "";
           const unlimitedBadge = isUnlimited
             ? `<span class="badge badge-unlimited">∞ Ilimitado</span>`
             : "";
@@ -832,7 +858,7 @@
               <div class="capture-card">
                 <div class="capture-header">
                   <div>
-                    ${badge}${superBadge}${unlimitedBadge}
+                    ${badge}${superBadge}${immuneBadge}${unlimitedBadge}
                     <span id="live-mode-${u.username}">${shareState === "active" ? '<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>' : ""}</span>
                     <strong>${u.username}</strong>
                   </div>
@@ -860,7 +886,7 @@
                 : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`)
             : "";
 
-          const banBtn = !u.isSuperAdmin
+          const banBtn = !u.isSuperAdmin && !u.isStrikeImmune
             ? (u.isBanned || (u.strikes || 0) >= 3
                 ? `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">✓ Desbanear Cuenta</button>`
                 : `<button class="btn-danger" onclick="banUser('${u.username}')">⛔ Banear</button>`)
@@ -870,7 +896,7 @@
             <div class="list-item">
               <div style="flex:1; min-width:240px;">
                 <div>
-                  ${badge}${superBadge}${unlimitedBadge}${shareBadge}
+                  ${badge}${superBadge}${immuneBadge}${unlimitedBadge}${shareBadge}
                   <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
                 </div>
                 <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
@@ -885,6 +911,9 @@
                 ${banBtn}
                 <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
                   ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
+                </button>
+                <button class="btn-immune" onclick="toggleImmune('${u.username}')">
+                  ${u.isStrikeImmune ? "Quitar MODO ANTI STRIKE" : "🔰 MODO ANTI STRIKE"}
                 </button>
                 <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
                   ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
@@ -902,7 +931,9 @@
           const strikeCount = u.strikes || 0;
           let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
           if (u.isSuperAdmin) {
-            strikeBadge = `<span class="badge badge-super">🛡️ Inmune</span>`;
+            strikeBadge = `<span class="badge badge-super">🛡️ Inmune (Super Admin)</span>`;
+          } else if (u.isStrikeImmune) {
+            strikeBadge = `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>`;
           } else if (u.isBanned || strikeCount >= 3) {
             strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Cuenta + IP + PC Baneados)</span>`;
           } else if (strikeCount > 0) {
@@ -910,7 +941,7 @@
           }
 
           let actionButtons = "";
-          if (!u.isSuperAdmin) {
+          if (!u.isSuperAdmin && !u.isStrikeImmune) {
             if (strikeCount < 3 && !u.isBanned) {
               actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
             }
@@ -993,16 +1024,18 @@
       const password = document.getElementById("new-pass").value.trim();
       const minutes = parseInt(document.getElementById("new-mins").value, 10) || 60;
       const isUnlimited = document.getElementById("new-unlimited").checked;
+      const isStrikeImmune = document.getElementById("new-immune").checked;
       const isSuperAdmin = document.getElementById("new-super").checked;
       const msg = document.getElementById("user-msg");
       if (!username || !password) return;
 
       try {
-        await api({ action: "admin_create_user", username, password, minutes, isUnlimited, isSuperAdmin });
+        await api({ action: "admin_create_user", username, password, minutes, isUnlimited, isStrikeImmune, isSuperAdmin });
         document.getElementById("new-user").value = "";
         document.getElementById("new-pass").value = "";
         document.getElementById("new-unlimited").checked = false;
         document.getElementById("new-mins").disabled = false;
+        document.getElementById("new-immune").checked = false;
         document.getElementById("new-super").checked = false;
         msg.className = "ok";
         msg.textContent = "Usuario creado correctamente.";
@@ -1015,6 +1048,11 @@
 
     async function toggleUnlimited(username) {
       await api({ action: "admin_toggle_unlimited", username });
+      loadData();
+    }
+
+    async function toggleImmune(username) {
+      await api({ action: "admin_toggle_immune", username });
       loadData();
     }
 
