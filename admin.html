@@ -23,410 +23,139 @@
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 32px 16px;
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
+      margin: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; padding: 32px 16px; min-height: 100vh;
+      overflow-x: hidden; position: relative;
     }
 
     .bg-grid {
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
       background-image:
         linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
       background-size: 44px 44px;
       mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
       -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 92%);
-      z-index: -2;
-      pointer-events: none;
+      z-index: -2; pointer-events: none;
     }
-    .orb {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(140px);
-      z-index: -1;
-      pointer-events: none;
-      opacity: 0.35;
-      animation: floatOrb 14s ease-in-out infinite alternate;
-    }
-    .orb-1 {
-      width: 500px;
-      height: 500px;
-      top: -140px;
-      left: -100px;
-      background: radial-gradient(circle, var(--primary), transparent 70%);
-    }
-    .orb-2 {
-      width: 520px;
-      height: 520px;
-      bottom: -160px;
-      right: -120px;
-      background: radial-gradient(circle, var(--accent), transparent 70%);
-      animation-delay: -7s;
-    }
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(35px, 25px) scale(1.06); }
-    }
+    .orb { position: fixed; border-radius: 50%; filter: blur(140px); z-index: -1; pointer-events: none; opacity: 0.35; }
+    .orb-1 { width: 500px; height: 500px; top: -140px; left: -100px; background: radial-gradient(circle, var(--primary), transparent 70%); }
+    .orb-2 { width: 520px; height: 520px; bottom: -160px; right: -120px; background: radial-gradient(circle, var(--accent), transparent 70%); }
 
-    .container { width: 100%; max-width: 1080px; flex: 1; }
+    .container { width: 100%; max-width: 1120px; flex: 1; }
 
     .top-bar {
-      position: relative;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-      flex-wrap: wrap;
-      gap: 14px;
-      background: var(--surface);
-      backdrop-filter: blur(24px);
-      border: 1px solid var(--border);
-      padding: 18px 24px;
-      border-radius: 20px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
-      overflow: hidden;
+      position: relative; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 14px; background: var(--surface);
+      backdrop-filter: blur(24px); border: 1px solid var(--border); padding: 18px 24px;
+      border-radius: 20px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6); overflow: hidden;
     }
     .top-bar::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 10%;
-      right: 10%;
-      height: 1px;
+      content: ""; position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
       background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.7), rgba(167, 139, 250, 0.7), transparent);
     }
     .top-bar h1 {
-      margin: 0;
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
+      margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em;
       background: linear-gradient(180deg, #ffffff 20%, #cbd5e1 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .brand-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 5px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #c084fc;
-    }
-    .top-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .brand-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #c084fc; }
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .stat-card {
-      position: relative;
-      background: var(--surface);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      padding: 20px 22px;
-      border-radius: 18px;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      background: var(--surface); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      padding: 20px 22px; border-radius: 18px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
     }
-    .stat-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    .stat-label {
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .stat-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 2rem;
-      font-weight: 800;
-      margin-top: 8px;
-    }
+    .stat-label { color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 2rem; font-weight: 800; margin-top: 8px; }
 
     .card {
-      position: relative;
-      background: var(--surface);
-      backdrop-filter: blur(24px);
-      border: 1px solid var(--border);
-      padding: 1.75rem;
-      border-radius: 20px;
-      margin-bottom: 22px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
-      animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--surface); backdrop-filter: blur(24px); border: 1px solid var(--border);
+      padding: 1.75rem; border-radius: 20px; margin-bottom: 22px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
     }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .section-head {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      margin-bottom: 16px;
-    }
+    .section-head { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
     .step-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 700;
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; width: 28px; height: 28px;
+      border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
       background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
-      border: 1px solid rgba(129, 140, 248, 0.35);
-      color: #a5b4fc;
+      border: 1px solid rgba(129, 140, 248, 0.35); color: #a5b4fc;
     }
     h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.02em; }
-    h4 {
-      margin: 18px 0 10px 0;
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
+    h4 { margin: 18px 0 10px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 
-    input[type="text"], input[type="password"], input[type="number"] {
-      width: 100%;
-      padding: 13px 15px;
-      margin: 6px 0 12px 0;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-light);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      outline: none;
-      transition: all 0.2s ease;
+    input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%; padding: 13px 15px; margin: 6px 0 12px 0; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-light);
+      color: var(--text); font-family: inherit; font-size: 14px; font-weight: 500; outline: none;
     }
     input::placeholder { color: #64748b; }
-    input:focus {
-      border-color: rgba(99, 102, 241, 0.7);
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
-      background: rgba(28, 30, 46, 0.95);
-    }
-    input:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    input:focus, select:focus { border-color: rgba(99, 102, 241, 0.7); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15); }
+    input:disabled { opacity: 0.45; cursor: not-allowed; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .row input { flex: 1; min-width: 170px; }
+    .row input, .row select { flex: 1; min-width: 170px; }
 
-    .checkbox-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
-      margin: 4px 0 16px 0;
-    }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin: 4px 0 14px 0; }
     .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(168, 85, 247, 0.08);
-      border: 1px solid rgba(168, 85, 247, 0.25);
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #e9d5ff;
-      cursor: pointer;
-      transition: background 0.2s, border-color 0.2s;
+      display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-radius: 12px;
+      background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25);
+      font-size: 13.5px; font-weight: 600; color: #e9d5ff; cursor: pointer;
     }
-    .checkbox-row:hover {
-      background: rgba(168, 85, 247, 0.14);
-      border-color: rgba(168, 85, 247, 0.45);
+    .checkbox-row.cyan { background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.28); color: #a5f3fc; }
+    .checkbox-row.green { background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.28); color: #bbf7d0; }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #a855f7; cursor: pointer; }
+
+    .video-picker-box {
+      background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 14px;
     }
-    .checkbox-row.cyan {
-      background: rgba(6, 182, 212, 0.08);
-      border-color: rgba(6, 182, 212, 0.28);
-      color: #a5f3fc;
-    }
-    .checkbox-row.cyan:hover {
-      background: rgba(6, 182, 212, 0.15);
-      border-color: rgba(6, 182, 212, 0.48);
-    }
-    .checkbox-row.green {
-      background: rgba(34, 197, 94, 0.08);
-      border-color: rgba(34, 197, 94, 0.28);
-      color: #bbf7d0;
-    }
-    .checkbox-row.green:hover {
-      background: rgba(34, 197, 94, 0.15);
-      border-color: rgba(34, 197, 94, 0.48);
-    }
-    .checkbox-row input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: #a855f7;
-      cursor: pointer;
+    .video-check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 10px; }
+    .video-check-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px;
+      background: var(--surface-light); border: 1px solid var(--border); font-size: 13px; cursor: pointer;
     }
 
     button {
-      padding: 12px 20px;
-      border: none;
-      border-radius: 12px;
+      padding: 12px 20px; border: none; border-radius: 12px;
       background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-      color: #fff;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
+      color: #fff; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
       box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
-      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.15s ease, filter 0.2s ease;
     }
-    button:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 14px 28px rgba(99, 102, 241, 0.45);
-    }
+    button:hover { filter: brightness(1.08); }
     button:active { transform: scale(0.985); }
 
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-danger:hover { background: var(--danger); color: #fff; filter: none; }
-
-    .btn-super {
-      background: rgba(168, 85, 247, 0.14);
-      color: #d8b4fe;
-      border: 1px solid rgba(168, 85, 247, 0.35);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-super { background: rgba(168, 85, 247, 0.14); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-super:hover { background: #7e22ce; color: #fff; filter: none; }
-
-    .btn-immune {
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.38);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-immune { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.38); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-immune:hover { background: #15803d; color: #fff; filter: none; }
-
-    .btn-unlimited {
-      background: rgba(6, 182, 212, 0.14);
-      color: #67e8f9;
-      border: 1px solid rgba(6, 182, 212, 0.38);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-unlimited { background: rgba(6, 182, 212, 0.14); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.38); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-unlimited:hover { background: #0891b2; color: #fff; filter: none; }
-
-    .btn-screen {
-      background: rgba(59, 130, 246, 0.16);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.42);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-screen { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.42); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-screen:hover { background: #2563eb; color: #fff; filter: none; }
-
-    .btn-warn {
-      background: rgba(245, 158, 11, 0.14);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.38); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-warn:hover { background: #d97706; color: #fff; filter: none; }
-
-    .btn-unban {
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      box-shadow: none;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+    .btn-unban { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); box-shadow: none; padding: 8px 14px; font-size: 13px; }
     .btn-unban:hover { background: #16a34a; color: #fff; filter: none; }
-
-    .btn-secondary {
-      background: var(--surface-light);
-      border: 1px solid var(--border);
-      color: var(--text);
-      box-shadow: none;
-      font-size: 13px;
-      padding: 10px 16px;
-    }
+    .btn-secondary { background: var(--surface-light); border: 1px solid var(--border); color: var(--text); box-shadow: none; font-size: 13px; padding: 9px 14px; }
     .btn-secondary:hover { background: rgba(38, 41, 60, 0.95); filter: none; }
-
-    .btn-test {
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(59, 130, 246, 0.45);
-      color: #93c5fd;
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.18);
-      font-size: 13px;
-      padding: 10px 16px;
-    }
+    .btn-test { background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.45); color: #93c5fd; box-shadow: none; font-size: 13px; padding: 10px 16px; }
     .btn-test:hover { background: var(--primary); color: #fff; filter: none; }
 
     .error { color: #fca5a5; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
     .ok { color: #86efac; font-size: 13.5px; font-weight: 600; margin-top: 10px; }
 
     .list-item {
-      background: var(--surface-light);
-      border: 1px solid var(--border);
-      padding: 16px 18px;
-      border-radius: 14px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      transition: border-color 0.2s, transform 0.15s;
+      background: var(--surface-light); border: 1px solid var(--border); padding: 15px 18px;
+      border-radius: 14px; margin-bottom: 10px; display: flex; justify-content: space-between;
+      align-items: center; gap: 14px; flex-wrap: wrap;
     }
-    .list-item:hover {
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    .user-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .user-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      margin-right: 6px;
-    }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; margin-right: 6px; }
     .badge-online { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
     .badge-blackout { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-offline { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
@@ -435,96 +164,40 @@
     .badge-immune { background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.45); }
     .badge-unlimited { background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.45); }
     .badge-fullscreen { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.5); }
+    .badge-cat { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.4); }
     .badge-strike-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .badge-strike-zero { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
 
     .live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.4);
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4);
     }
-    .live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 10px #ef4444;
-      animation: blinkLive 1s infinite;
-    }
-    @keyframes blinkLive {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
-    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: blinkLive 1s infinite; }
+    @keyframes blinkLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-    .captures-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-      gap: 18px;
+    .captures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 18px; }
+    .capture-card { background: var(--surface-light); border-radius: 16px; padding: 15px; border: 1px solid var(--border); }
+    .capture-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; font-size: 13px; }
+    .capture-img { width: 100%; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); display: block; background: #000; }
+    .capture-meta { margin-top: 11px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+
+    /* MODAL EDITAR VÍDEOS DE USUARIO */
+    #edit-videos-modal {
+      display: none; position: fixed; inset: 0; background: rgba(4, 4, 7, 0.85);
+      backdrop-filter: blur(12px); z-index: 9000; justify-content: center; align-items: center; padding: 20px;
     }
-    .capture-card {
-      background: var(--surface-light);
-      border-radius: 16px;
-      padding: 15px;
-      border: 1px solid var(--border);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
-      transition: border-color 0.2s ease;
-    }
-    .capture-card:hover {
-      border-color: rgba(99, 102, 241, 0.45);
-    }
-    .capture-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 11px;
-      font-size: 13px;
-    }
-    .capture-img {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      display: block;
-      background: #000;
-    }
-    .capture-meta {
-      margin-top: 11px;
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.65;
+    .modal-card {
+      background: #0f111a; border: 1px solid rgba(99, 102, 241, 0.45); border-radius: 20px;
+      max-width: 500px; width: 100%; padding: 24px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
     }
 
     .spectro-footer {
-      margin-top: 28px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #64748b;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 16px;
-      border-radius: 999px;
-      background: rgba(15, 16, 24, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(10px);
+      margin-top: 28px; font-size: 11.5px; font-weight: 600; color: #64748b;
+      letter-spacing: 0.14em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 999px; background: rgba(15, 16, 24, 0.65); border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .spectro-tag {
-      font-weight: 800;
-      background: linear-gradient(135deg, #60a5fa, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: 0.16em;
-    }
+    .spectro-tag { font-weight: 800; background: linear-gradient(135deg, #60a5fa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.16em; }
   </style>
 </head>
 <body>
@@ -532,6 +205,23 @@
   <div class="bg-grid"></div>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
+
+  <!-- MODAL EDITAR VÍDEOS ASIGNADOS A UN USUARIO -->
+  <div id="edit-videos-modal">
+    <div class="modal-card">
+      <h3 style="margin-bottom:6px;">🎬 Vídeos permitidos para <span id="modal-edit-user" style="color:#93c5fd;"></span></h3>
+      <p style="color:var(--muted); font-size:13px; margin:0 0 14px 0;">Elige si puede ver todo el catálogo o solo vídeos concretos.</p>
+      <label class="checkbox-row cyan" style="margin-bottom:12px;">
+        <input type="checkbox" id="modal-all-videos" onchange="document.getElementById('modal-videos-checklist').style.display = this.checked ? 'none' : 'grid';">
+        <span>Acceso a TODOS los vídeos del catálogo</span>
+      </label>
+      <div class="video-check-list" id="modal-videos-checklist"></div>
+      <div style="display:flex; gap:10px; margin-top:18px; justify-content:flex-end;">
+        <button class="btn-secondary" onclick="closeEditVideosModal()">Cancelar</button>
+        <button onclick="saveUserVideosModal()">Guardar Permisos</button>
+      </div>
+    </div>
+  </div>
 
   <div class="container">
     <!-- LOGIN ADMIN -->
@@ -542,7 +232,7 @@
         </svg>
       </div>
       <h2 style="font-size:1.6rem; margin-bottom:6px;">Command Center</h2>
-      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de accesos, pantalla en vivo y seguridad anti-VPN</p>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 22px 0;">Control de catálogo, pantalla en vivo y seguridad anti-VPN</p>
       <input type="password" id="admin-pass" placeholder="Contraseña de administrador">
       <button type="submit" style="width:100%; margin-top:6px;">Acceder al Panel</button>
       <div class="error" id="login-err"></div>
@@ -564,29 +254,45 @@
       <!-- RESUMEN RÁPIDO -->
       <div class="stats-row">
         <div class="stat-card">
+          <div class="stat-label">Vídeos en Catálogo</div>
+          <div class="stat-value" style="color:#a5b4fc;" id="stat-videos">0</div>
+        </div>
+        <div class="stat-card">
           <div class="stat-label">Usuarios Totales</div>
           <div class="stat-value" style="color:#f8fafc;" id="stat-users">0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Conectados Ahora</div>
-          <div class="stat-value" style="color:#4ade80; text-shadow:0 0 24px rgba(74,222,128,0.35);" id="stat-online">0</div>
+          <div class="stat-value" style="color:#4ade80;" id="stat-online">0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">IPs Bloqueadas</div>
-          <div class="stat-value" style="color:#f87171; text-shadow:0 0 24px rgba(248,113,113,0.35);" id="stat-bans">0</div>
+          <div class="stat-value" style="color:#f87171;" id="stat-bans">0</div>
         </div>
       </div>
 
+      <!-- 01. CATÁLOGO DE VÍDEOS -->
       <div class="card">
         <div class="section-head">
           <span class="step-num">01</span>
-          <h3>Enlace del Vídeo</h3>
+          <h3>Catálogo de Vídeos</h3>
         </div>
-        <input type="text" id="video-url" placeholder="Pega el enlace del vídeo (Google Drive, R2, YouTube, MP4...)">
-        <button onclick="saveVideo()">Guardar Vídeo</button>
+        <div class="row">
+          <input type="text" id="vid-title" placeholder="Título del vídeo (ej: Episodio 1, Partido...)">
+          <input type="text" id="vid-cat" placeholder="Categoría (ej: Películas, Directos, Deportes...)" value="General">
+        </div>
+        <div class="row">
+          <input type="text" id="vid-url" placeholder="Enlace del vídeo (MP4, Cloudflare R2, Google Drive, YouTube...)">
+          <input type="text" id="vid-thumb" placeholder="URL de portada / miniatura (Opcional)">
+        </div>
+        <button onclick="addVideo()">+ Añadir Vídeo al Catálogo</button>
         <div id="video-msg"></div>
+
+        <h4>Vídeos Publicados (<span id="videos-list-count">0</span>)</h4>
+        <div id="videos-list">Cargando vídeos...</div>
       </div>
 
+      <!-- 02. CREAR USUARIO -->
       <div class="card">
         <div class="section-head">
           <span class="step-num">02</span>
@@ -611,10 +317,20 @@
             <span>🛡️ Modo Super Administrador (Control total)</span>
           </label>
         </div>
+
+        <div class="video-picker-box">
+          <label style="display:flex; align-items:center; gap:9px; font-size:13.5px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="new-all-videos" checked onchange="document.getElementById('new-videos-checklist').style.display = this.checked ? 'none' : 'grid';" style="width:17px; height:17px; accent-color:#3b82f6;">
+            <span>🎬 Permitir acceso a TODOS los vídeos (desmarca para elegir vídeos concretos)</span>
+          </label>
+          <div class="video-check-list" id="new-videos-checklist" style="display:none;"></div>
+        </div>
+
         <button onclick="createUser()">Crear Acceso</button>
         <div id="user-msg"></div>
       </div>
 
+      <!-- 03. USUARIOS ACTIVOS -->
       <div class="card">
         <div class="section-head">
           <span class="step-num">03</span>
@@ -623,6 +339,7 @@
         <div id="users-list">Cargando...</div>
       </div>
 
+      <!-- 04. PANTALLA EN TIEMPO REAL -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
           <div class="section-head" style="margin-bottom:0;">
@@ -640,24 +357,20 @@
         </div>
       </div>
 
+      <!-- 05. STRIKES E IPS BLOQUEADAS -->
       <div class="card">
         <div class="section-head">
           <span class="step-num">05</span>
           <h3>Strikes por Usuario e IPs Bloqueadas (Anti-VPN)</h3>
         </div>
         <h4>Gestión de Strikes por Usuario</h4>
-        <div id="user-strikes-list">
-          <p style="color:var(--muted);">Cargando strikes...</p>
-        </div>
+        <div id="user-strikes-list">Cargando strikes...</div>
         <h4>IPs Bloqueadas (Bloqueo triple: Usuario + IP + Dispositivo)</h4>
-        <div id="bans-list">
-          <p style="color:var(--muted);">No hay ninguna IP bloqueada.</p>
-        </div>
+        <div id="bans-list">No hay ninguna IP bloqueada.</div>
       </div>
     </div>
   </div>
 
-  <!-- FIRMA -->
   <footer class="spectro-footer">
     Creado por <span class="spectro-tag">SPECTRO</span>
   </footer>
@@ -667,29 +380,27 @@
       const fullText = "FUCK FEKAS";
       let index = 0;
       let isDeleting = false;
-
       setInterval(() => {
         if (!isDeleting) {
           index++;
           document.title = fullText.slice(0, index) + (index < fullText.length ? "|" : "");
-          if (index === fullText.length) {
-            isDeleting = true;
-          }
+          if (index === fullText.length) isDeleting = true;
         } else {
           index--;
           document.title = index > 0 ? fullText.slice(0, index) + "|" : "\u200E";
-          if (index === 0) {
-            isDeleting = false;
-          }
+          if (index === 0) isDeleting = false;
         }
       }, 260);
     })();
 
     let savedPass = "";
+    let cachedVideos = [];
+    let cachedUsers = [];
     let onlineUsernames = [];
     let liveEnabled = true;
     let livePollInterval = null;
     let isPollingLive = false;
+    let editingVideosForUser = "";
 
     async function api(payload) {
       const res = await fetch("/api", {
@@ -710,9 +421,7 @@
         await loadData();
         document.getElementById("admin-login").style.display = "none";
         document.getElementById("admin-panel").style.display = "block";
-        setInterval(() => {
-          if (!document.hidden) loadData();
-        }, 30000);
+        setInterval(() => { if (!document.hidden) loadData(); }, 30000);
         startLivePoll();
       } catch (e) {
         err.textContent = e.message;
@@ -761,28 +470,19 @@
           const imgEl = document.getElementById(`live-img-${username}`);
           const placeholderEl = document.getElementById(`live-placeholder-${username}`);
           const timeEl = document.getElementById(`live-time-${username}`);
+          const titleEl = document.getElementById(`live-title-${username}`);
           const posEl = document.getElementById(`live-pos-${username}`);
           const modeBadgeEl = document.getElementById(`live-mode-${username}`);
 
           if (live.frame) {
-            if (imgEl) {
-              imgEl.src = live.frame;
-              imgEl.style.display = "block";
-            }
-            if (placeholderEl) {
-              placeholderEl.style.display = "none";
-            }
+            if (imgEl) { imgEl.src = live.frame; imgEl.style.display = "block"; }
+            if (placeholderEl) placeholderEl.style.display = "none";
           }
-          if (timeEl && live.capturedAt) {
-            timeEl.textContent = live.capturedAt;
-          }
-          if (posEl && live.videoPos) {
-            posEl.textContent = live.videoPos;
-          }
+          if (timeEl && live.capturedAt) timeEl.textContent = live.capturedAt;
+          if (titleEl && live.videoTitle) titleEl.textContent = live.videoTitle;
+          if (posEl && live.videoPos) posEl.textContent = live.videoPos;
           if (modeBadgeEl) {
-            modeBadgeEl.innerHTML = live.isFullScreen
-              ? `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`
-              : "";
+            modeBadgeEl.innerHTML = live.isFullScreen ? `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>` : "";
           }
         }
         document.getElementById("last-refresh").textContent = "En vivo: " + new Date().toLocaleTimeString("es-ES");
@@ -794,9 +494,51 @@
 
     async function loadData() {
       const data = await api({ action: "admin_get" });
-      if (document.activeElement.id !== "video-url") {
-        document.getElementById("video-url").value = data.videoUrl || "";
+      cachedVideos = data.videos || [];
+      cachedUsers = data.users || [];
+
+      // Render lista de vídeos
+      document.getElementById("stat-videos").textContent = cachedVideos.length;
+      document.getElementById("videos-list-count").textContent = cachedVideos.length;
+      const videosListEl = document.getElementById("videos-list");
+
+      if (!cachedVideos.length) {
+        videosListEl.innerHTML = "<p style='color:var(--muted);'>Aún no has añadido ningún vídeo al catálogo.</p>";
+      } else {
+        videosListEl.innerHTML = cachedVideos
+          .map((v, idx) => `
+            <div class="list-item">
+              <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:220px;">
+                ${v.thumbnail ? `<img src="${v.thumbnail}" style="width:74px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" onerror="this.style.display='none'">` : ""}
+                <div>
+                  <div>
+                    <span class="badge badge-cat">${v.category || "General"}</span>
+                    <strong style="font-size:14.5px;">${v.title}</strong>
+                  </div>
+                  <div style="font-size:12px; color:var(--muted); margin-top:4px; word-break:break-all;">${v.url}</div>
+                </div>
+              </div>
+              <div class="user-actions">
+                ${idx > 0 ? `<button class="btn-secondary" onclick="moveVideo('${v.id}', 'up')" title="Subir">⬆️</button>` : ""}
+                ${idx < cachedVideos.length - 1 ? `<button class="btn-secondary" onclick="moveVideo('${v.id}', 'down')" title="Bajar">⬇️</button>` : ""}
+                <button class="btn-danger" onclick="deleteVideo('${v.id}')">Borrar</button>
+              </div>
+            </div>
+          `)
+          .join("");
       }
+
+      // Actualizar checkboxes del formulario de crear usuario
+      document.getElementById("new-videos-checklist").innerHTML = cachedVideos.length
+        ? cachedVideos
+            .map(v => `
+              <label class="video-check-item">
+                <input type="checkbox" class="new-vid-cb" value="${v.id}" checked>
+                <span>${v.title}</span>
+              </label>
+            `)
+            .join("")
+        : "<span style='color:var(--muted); font-size:13px;'>No hay vídeos creados todavía.</span>";
 
       const list = document.getElementById("users-list");
       const capturesBox = document.getElementById("captures-grid");
@@ -808,187 +550,176 @@
       const currentOnline = [];
       let capturesHtml = "";
 
-      if (!data.users.length) {
+      if (!cachedUsers.length) {
         list.innerHTML = "<p style='color:var(--muted);'>No hay usuarios creados.</p>";
         capturesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios conectados.</p>";
         userStrikesBox.innerHTML = "<p style='color:var(--muted);'>No hay usuarios registrados.</p>";
       } else {
-        list.innerHTML = data.users.map(u => {
-          const isUnlimited = Boolean(u.isUnlimited || u.expiresAt === null);
-          const minsLeft = isUnlimited ? null : Math.max(0, Math.round((u.expiresAt - now) / 60000));
-          const isOnline = !u.isBanned && u.activeToken && (now - u.lastPing < 65000);
-          const info = u.screenInfo || {};
-          const isBlack = info.state && info.state.includes("negro");
-          const shareState = u.screenShareStatus || "none";
+        list.innerHTML = cachedUsers
+          .map(u => {
+            const isUnlimited = Boolean(u.isUnlimited || u.expiresAt === null);
+            const minsLeft = isUnlimited ? null : Math.max(0, Math.round((u.expiresAt - now) / 60000));
+            const isOnline = !u.isBanned && u.activeToken && (now - u.lastPing < 65000);
+            const info = u.screenInfo || {};
+            const isBlack = info.state && info.state.includes("otra pestaña");
+            const shareState = u.screenShareStatus || "none";
 
-          const superBadge = u.isSuperAdmin
-            ? `<span class="badge badge-super">🛡️ Super Admin</span>`
-            : "";
-          const immuneBadge = u.isStrikeImmune && !u.isSuperAdmin
-            ? `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>`
-            : "";
-          const unlimitedBadge = isUnlimited
-            ? `<span class="badge badge-unlimited">∞ Ilimitado</span>`
-            : "";
+            const superBadge = u.isSuperAdmin ? `<span class="badge badge-super">🛡️ Super Admin</span>` : "";
+            const immuneBadge = u.isStrikeImmune && !u.isSuperAdmin ? `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>` : "";
+            const unlimitedBadge = isUnlimited ? `<span class="badge badge-unlimited">∞ Ilimitado</span>` : "";
+            const videosBadge = Array.isArray(u.allowedVideos)
+              ? `<span class="badge badge-cat">🎬 ${u.allowedVideos.length} vídeos</span>`
+              : `<span class="badge badge-cat">🎬 Todos los vídeos</span>`;
 
-          let shareBadge = "";
-          if (shareState === "requested") {
-            shareBadge = `<span class="badge badge-blackout">⏳ Pidiendo pantalla...</span>`;
-          } else if (shareState === "active") {
-            shareBadge = `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`;
-          } else if (shareState === "rejected") {
-            shareBadge = `<span class="badge badge-banned">❌ Pantalla rechazada</span>`;
-          }
+            let shareBadge = "";
+            if (shareState === "requested") shareBadge = `<span class="badge badge-blackout">⏳ Pidiendo pantalla...</span>`;
+            else if (shareState === "active") shareBadge = `<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>`;
+            else if (shareState === "rejected") shareBadge = `<span class="badge badge-banned">❌ Pantalla rechazada</span>`;
 
-          let badge = `<span class="badge badge-offline">Desconectado</span>`;
-          if (u.isBanned || (u.strikes || 0) >= 3) {
-            badge = `<span class="badge badge-banned">⛔ BANEADO (Anti-VPN)</span>`;
-          } else if (isOnline) {
-            onlineCount++;
-            currentOnline.push(u.username);
-            badge = isBlack
-              ? `<span class="badge badge-blackout">En otra pestaña</span>`
-              : `<span class="badge badge-online">Conectado</span>`;
+            let badge = `<span class="badge badge-offline">Desconectado</span>`;
+            if (u.isBanned || (u.strikes || 0) >= 3) {
+              badge = `<span class="badge badge-banned">⛔ BANEADO (Anti-VPN)</span>`;
+            } else if (isOnline) {
+              onlineCount++;
+              currentOnline.push(u.username);
+              badge = isBlack ? `<span class="badge badge-blackout">En otra pestaña</span>` : `<span class="badge badge-online">Conectado</span>`;
 
-            const screenBtnCard = shareState === "active" || shareState === "requested"
-              ? `<button class="btn-warn" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
-              : `<button class="btn-screen" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`;
+              const screenBtnCard =
+                shareState === "active" || shareState === "requested"
+                  ? `<button class="btn-warn" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+                  : `<button class="btn-screen" style="padding:5px 10px; font-size:11.5px;" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`;
 
-            capturesHtml += `
-              <div class="capture-card">
-                <div class="capture-header">
-                  <div>
-                    ${badge}${superBadge}${immuneBadge}${unlimitedBadge}
-                    <span id="live-mode-${u.username}">${shareState === "active" ? '<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>' : ""}</span>
-                    <strong>${u.username}</strong>
+              capturesHtml += `
+                <div class="capture-card">
+                  <div class="capture-header">
+                    <div>
+                      ${badge}${superBadge}${immuneBadge}
+                      <span id="live-mode-${u.username}">${shareState === "active" ? '<span class="badge badge-fullscreen">🖥️ Pantalla Completa</span>' : ""}</span>
+                      <strong>${u.username}</strong>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      ${screenBtnCard}
+                      <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
+                    </div>
                   </div>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    ${screenBtnCard}
-                    <span id="live-time-${u.username}" style="font-family:'JetBrains Mono', monospace; color:#fca5a5;">${info.capturedAt || "-"}</span>
+                  <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
+                  <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
+                  <div class="capture-meta">
+                    <strong>Viendo ahora:</strong> 🎬 <span id="live-title-${u.username}" style="color:#e2e8f0; font-weight:700;">${info.videoTitle || "-"}</span><br>
+                    <strong>Progreso:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span>  • 
+                    <strong>Equipo:</strong> ${info.device || "-"}<br>
+                    <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"}  • 
+                    <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span>
                   </div>
                 </div>
-                <img id="live-img-${u.username}" class="capture-img" src="${info.snapshot || ""}" alt="Directo de ${u.username}" style="${info.snapshot ? "" : "display:none;"}">
-                <div id="live-placeholder-${u.username}" style="${info.snapshot ? "display:none;" : ""} padding:45px 15px; text-align:center; background:#090a0f; border-radius:10px; color:var(--muted); font-size:13px;">Conectando señal en tiempo real...</div>
-                <div class="capture-meta">
-                  <strong>Ubicación:</strong> 📍 ${u.lastLocation || "Desconocida"}  • 
-                  <strong>IP:</strong> <span style="font-family:'JetBrains Mono', monospace;">${u.lastIp || "-"}</span><br>
-                  <strong>Última conexión:</strong> 🕒 ${u.lastSeen || "-"}<br>
-                  <strong>Vídeo:</strong> <span id="live-pos-${u.username}">${info.videoPos || "-"}</span>  • 
-                  <strong>Equipo:</strong> ${info.device || "-"}
+              `;
+            }
+
+            const screenBtnList = isOnline
+              ? shareState === "active" || shareState === "requested"
+                ? `<button class="btn-warn" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
+                : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`
+              : "";
+
+            const banBtn =
+              !u.isSuperAdmin && !u.isStrikeImmune
+                ? u.isBanned || (u.strikes || 0) >= 3
+                  ? `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">✓ Desbanear Cuenta</button>`
+                  : `<button class="btn-danger" onclick="banUser('${u.username}')">⛔ Banear</button>`
+                : "";
+
+            return `
+              <div class="list-item">
+                <div style="flex:1; min-width:240px;">
+                  <div>
+                    ${badge}${superBadge}${immuneBadge}${unlimitedBadge}${videosBadge}${shareBadge}
+                    <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
+                  </div>
+                  <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
+                    Tiempo restante: <strong style="color:${isUnlimited ? '#67e8f9' : '#e2e8f0'};">${isUnlimited ? '∞ Ilimitado' : minsLeft + ' min'}</strong>
+                    ${u.lastSeen ? ` • 🕒 Última conexión: <strong style="color:#e2e8f0;">${u.lastSeen}</strong>` : ""}
+                    ${u.lastLocation ? ` • 📍 <strong style="color:#e2e8f0;">${u.lastLocation}</strong>` : ""}
+                    ${u.lastIp ? ` <span style="font-family:'JetBrains Mono', monospace;">(${u.lastIp})</span>` : ""}
+                  </div>
+                </div>
+                <div class="user-actions">
+                  ${screenBtnList}
+                  <button class="btn-secondary" onclick="openEditVideosModal('${u.username}')">🎬 Vídeos</button>
+                  ${banBtn}
+                  <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}</button>
+                  <button class="btn-immune" onclick="toggleImmune('${u.username}')">${u.isStrikeImmune ? "Quitar MODO ANTI STRIKE" : "🔰 MODO ANTI STRIKE"}</button>
+                  <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}</button>
+                  <button class="btn-danger" onclick="deleteUser('${u.username}')">Borrar</button>
                 </div>
               </div>
             `;
-          }
-
-          const screenBtnList = isOnline
-            ? (shareState === "active" || shareState === "requested"
-                ? `<button class="btn-warn" onclick="requestFullScreen('${u.username}', 'none')">⏹ Cortar Pantalla</button>`
-                : `<button class="btn-screen" onclick="requestFullScreen('${u.username}', 'requested')">🖥️ Pedir Pantalla</button>`)
-            : "";
-
-          const banBtn = !u.isSuperAdmin && !u.isStrikeImmune
-            ? (u.isBanned || (u.strikes || 0) >= 3
-                ? `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">✓ Desbanear Cuenta</button>`
-                : `<button class="btn-danger" onclick="banUser('${u.username}')">⛔ Banear</button>`)
-            : "";
-
-          return `
-            <div class="list-item">
-              <div style="flex:1; min-width:240px;">
-                <div>
-                  ${badge}${superBadge}${immuneBadge}${unlimitedBadge}${shareBadge}
-                  <strong style="font-size:15px;">${u.username}</strong> <span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;">(clave: ${u.password})</span>
-                </div>
-                <div style="font-size:13px; color:var(--muted); margin-top:7px; line-height:1.55;">
-                  Tiempo restante: <strong style="color:${isUnlimited ? '#67e8f9' : '#e2e8f0'};">${isUnlimited ? '∞ Ilimitado' : minsLeft + ' min'}</strong>
-                  ${u.lastSeen ? ` • 🕒 Última conexión: <strong style="color:#e2e8f0;">${u.lastSeen}</strong>` : ""}
-                  ${u.lastLocation ? ` • 📍 <strong style="color:#e2e8f0;">${u.lastLocation}</strong>` : ""}
-                  ${u.lastIp ? ` <span style="font-family:'JetBrains Mono', monospace;">(${u.lastIp})</span>` : ""}
-                </div>
-              </div>
-              <div class="user-actions">
-                ${screenBtnList}
-                ${banBtn}
-                <button class="btn-unlimited" onclick="toggleUnlimited('${u.username}')">
-                  ${isUnlimited ? "Poner 60 min" : "∞ Tiempo Ilimitado"}
-                </button>
-                <button class="btn-immune" onclick="toggleImmune('${u.username}')">
-                  ${u.isStrikeImmune ? "Quitar MODO ANTI STRIKE" : "🔰 MODO ANTI STRIKE"}
-                </button>
-                <button class="btn-super" onclick="toggleSuperAdmin('${u.username}')">
-                  ${u.isSuperAdmin ? "Quitar Super Admin" : "Hacer Super Admin"}
-                </button>
-                <button class="btn-danger" onclick="deleteUser('${u.username}')">Borrar</button>
-              </div>
-            </div>
-          `;
-        }).join("");
+          })
+          .join("");
 
         onlineUsernames = currentOnline;
         capturesBox.innerHTML = capturesHtml || "<p style='color:var(--muted);'>Ningún usuario viendo la web ahora mismo.</p>";
 
-        userStrikesBox.innerHTML = data.users.map(u => {
-          const strikeCount = u.strikes || 0;
-          let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
-          if (u.isSuperAdmin) {
-            strikeBadge = `<span class="badge badge-super">🛡️ Inmune (Super Admin)</span>`;
-          } else if (u.isStrikeImmune) {
-            strikeBadge = `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>`;
-          } else if (u.isBanned || strikeCount >= 3) {
-            strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Cuenta + IP + PC Baneados)</span>`;
-          } else if (strikeCount > 0) {
-            strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
-          }
+        userStrikesBox.innerHTML = cachedUsers
+          .map(u => {
+            const strikeCount = u.strikes || 0;
+            let strikeBadge = `<span class="badge badge-strike-zero">✓ 0 / 3 strikes</span>`;
+            if (u.isSuperAdmin) strikeBadge = `<span class="badge badge-super">🛡️ Inmune (Super Admin)</span>`;
+            else if (u.isStrikeImmune) strikeBadge = `<span class="badge badge-immune">🔰 MODO ANTI STRIKE</span>`;
+            else if (u.isBanned || strikeCount >= 3) strikeBadge = `<span class="badge badge-banned">⛔ ${strikeCount} / 3 strikes (Cuenta + IP + PC Baneados)</span>`;
+            else if (strikeCount > 0) strikeBadge = `<span class="badge badge-strike-warn">⚠️ ${strikeCount} / 3 strikes</span>`;
 
-          let actionButtons = "";
-          if (!u.isSuperAdmin && !u.isStrikeImmune) {
-            if (strikeCount < 3 && !u.isBanned) {
-              actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
+            let actionButtons = "";
+            if (!u.isSuperAdmin && !u.isStrikeImmune) {
+              if (strikeCount < 3 && !u.isBanned) actionButtons += `<button class="btn-danger" onclick="addOneStrike('${u.username}')">+1 Strike</button>`;
+              if (strikeCount > 0 || u.isBanned) {
+                actionButtons += `<button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>`;
+                actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Desbanear / Limpiar (0/3)</button>`;
+              }
             }
-            if (strikeCount > 0 || u.isBanned) {
-              actionButtons += `<button class="btn-warn" onclick="removeOneStrike('${u.username}')">-1 Strike</button>`;
-              actionButtons += `<button class="btn-unban" onclick="resetUserStrikes('${u.username}')">Desbanear / Limpiar (0/3)</button>`;
-            }
-          }
 
-          return `
-            <div class="list-item">
-              <div>
+            return `
+              <div class="list-item">
                 <div>
-                  ${strikeBadge}
-                  <strong style="font-size:14.5px;">${u.username}</strong>
-                  ${u.lastIp ? `<span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12.5px;"> • IP: ${u.lastIp}</span>` : ""}
+                  <div>
+                    ${strikeBadge}
+                    <strong style="font-size:14.5px;">${u.username}</strong>
+                    ${u.lastIp ? `<span style="color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12.5px;"> • IP: ${u.lastIp}</span>` : ""}
+                  </div>
+                  <div style="font-size:12.5px; color:var(--muted); margin-top:5px;">
+                    ${strikeCount > 0 || u.isBanned
+                      ? `Última infracción: <strong style="color:#e2e8f0;">${u.lastStrikeAt || u.lastSeen || "Registrada"}</strong> • 📍 ${u.lastLocation || "Ubicación desconocida"}`
+                      : "Sin infracciones registradas."}
+                  </div>
                 </div>
-                <div style="font-size:12.5px; color:var(--muted); margin-top:5px;">
-                  ${strikeCount > 0 || u.isBanned
-                    ? `Última infracción: <strong style="color:#e2e8f0;">${u.lastStrikeAt || u.lastSeen || "Registrada"}</strong> • 📍 ${u.lastLocation || "Ubicación desconocida"}`
-                    : "Sin infracciones registradas."}
-                </div>
+                <div class="user-actions">${actionButtons}</div>
               </div>
-              <div class="user-actions">${actionButtons}</div>
-            </div>
-          `;
-        }).join("");
+            `;
+          })
+          .join("");
       }
 
       const bans = data.bans || [];
       if (!bans.length) {
         bansBox.innerHTML = "<p style='color:var(--muted);'>No hay ninguna IP bloqueada actualmente.</p>";
       } else {
-        bansBox.innerHTML = bans.map(b => `
-          <div class="list-item">
-            <div>
-              <div><span class="badge badge-banned">Bloqueada</span> <strong style="font-family:'JetBrains Mono', monospace;">${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
-              <div style="font-size:13px; color:var(--muted); margin-top:6px;">
-                Usuario infractor: <strong style="color:#e2e8f0;">${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
+        bansBox.innerHTML = bans
+          .map(
+            b => `
+            <div class="list-item">
+              <div>
+                <div><span class="badge badge-banned">Bloqueada</span> <strong style="font-family:'JetBrains Mono', monospace;">${b.ip}</strong> <span style="color:var(--muted);">• 📍 ${b.location || "Ubicación desconocida"}</span></div>
+                <div style="font-size:13px; color:var(--muted); margin-top:6px;">
+                  Usuario infractor: <strong style="color:#e2e8f0;">${b.username}</strong> • Motivo: ${b.reason} • Fecha: ${b.bannedAt}
+                </div>
               </div>
+              <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear Todo</button>
             </div>
-            <button class="btn-unban" onclick="unbanIp('${b.ip}')">Desbloquear Todo</button>
-          </div>
-        `).join("");
+          `
+          )
+          .join("");
       }
 
-      document.getElementById("stat-users").textContent = data.users.length;
+      document.getElementById("stat-users").textContent = cachedUsers.length;
       document.getElementById("stat-online").textContent = onlineCount;
       document.getElementById("stat-bans").textContent = bans.length;
       if (!onlineUsernames.length) {
@@ -996,6 +727,91 @@
       }
     }
 
+    // --- GESTIÓN DE VÍDEOS ---
+    async function addVideo() {
+      const title = document.getElementById("vid-title").value.trim();
+      const category = document.getElementById("vid-cat").value.trim() || "General";
+      const url = document.getElementById("vid-url").value.trim();
+      const thumbnail = document.getElementById("vid-thumb").value.trim();
+      const msg = document.getElementById("video-msg");
+
+      if (!title || !url) {
+        msg.className = "error";
+        msg.textContent = "Escribe al menos el título y el enlace del vídeo.";
+        return;
+      }
+
+      try {
+        await api({ action: "admin_add_video", title, category, url, thumbnail });
+        document.getElementById("vid-title").value = "";
+        document.getElementById("vid-url").value = "";
+        document.getElementById("vid-thumb").value = "";
+        msg.className = "ok";
+        msg.textContent = "Vídeo añadido al catálogo.";
+        loadData();
+      } catch (e) {
+        msg.className = "error";
+        msg.textContent = e.message;
+      }
+    }
+
+    async function deleteVideo(id) {
+      await api({ action: "admin_delete_video", id });
+      loadData();
+    }
+
+    async function moveVideo(id, direction) {
+      await api({ action: "admin_move_video", id, direction });
+      loadData();
+    }
+
+    // --- MODAL PERMISOS DE VÍDEO POR USUARIO ---
+    function openEditVideosModal(username) {
+      editingVideosForUser = username;
+      const u = cachedUsers.find(x => x.username === username);
+      if (!u) return;
+
+      document.getElementById("modal-edit-user").textContent = username;
+      const allAllowed = !Array.isArray(u.allowedVideos);
+      const allCheckbox = document.getElementById("modal-all-videos");
+      const listEl = document.getElementById("modal-videos-checklist");
+
+      allCheckbox.checked = allAllowed;
+      listEl.style.display = allAllowed ? "none" : "grid";
+
+      listEl.innerHTML = cachedVideos
+        .map(v => {
+          const checked = allAllowed || u.allowedVideos.includes(v.id);
+          return `
+            <label class="video-check-item">
+              <input type="checkbox" class="modal-vid-cb" value="${v.id}" ${checked ? "checked" : ""}>
+              <span>${v.title}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      document.getElementById("edit-videos-modal").style.display = "flex";
+    }
+
+    function closeEditVideosModal() {
+      document.getElementById("edit-videos-modal").style.display = "none";
+      editingVideosForUser = "";
+    }
+
+    async function saveUserVideosModal() {
+      if (!editingVideosForUser) return;
+      const allAllowed = document.getElementById("modal-all-videos").checked;
+      let allowedVideos = null;
+      if (!allAllowed) {
+        allowedVideos = Array.from(document.querySelectorAll(".modal-vid-cb:checked")).map(cb => cb.value);
+      }
+      await api({ action: "admin_set_user_videos", username: editingVideosForUser, allowedVideos });
+      closeEditVideosModal();
+      loadData();
+    }
+
+    // --- ACCIONES DE USUARIO ---
     async function requestFullScreen(username, mode) {
       await api({ action: "admin_request_screen", username, mode });
       loadData();
@@ -1006,19 +822,6 @@
       loadData();
     }
 
-    async function saveVideo() {
-      const videoUrl = document.getElementById("video-url").value.trim();
-      const msg = document.getElementById("video-msg");
-      try {
-        await api({ action: "admin_set_video", videoUrl });
-        msg.className = "ok";
-        msg.textContent = "Enlace guardado correctamente.";
-      } catch (e) {
-        msg.className = "error";
-        msg.textContent = e.message;
-      }
-    }
-
     async function createUser() {
       const username = document.getElementById("new-user").value.trim();
       const password = document.getElementById("new-pass").value.trim();
@@ -1026,17 +829,33 @@
       const isUnlimited = document.getElementById("new-unlimited").checked;
       const isStrikeImmune = document.getElementById("new-immune").checked;
       const isSuperAdmin = document.getElementById("new-super").checked;
+      const allVideos = document.getElementById("new-all-videos").checked;
       const msg = document.getElementById("user-msg");
       if (!username || !password) return;
 
+      const allowedVideos = allVideos
+        ? null
+        : Array.from(document.querySelectorAll(".new-vid-cb:checked")).map(cb => cb.value);
+
       try {
-        await api({ action: "admin_create_user", username, password, minutes, isUnlimited, isStrikeImmune, isSuperAdmin });
+        await api({
+          action: "admin_create_user",
+          username,
+          password,
+          minutes,
+          isUnlimited,
+          isStrikeImmune,
+          isSuperAdmin,
+          allowedVideos
+        });
         document.getElementById("new-user").value = "";
         document.getElementById("new-pass").value = "";
         document.getElementById("new-unlimited").checked = false;
         document.getElementById("new-mins").disabled = false;
         document.getElementById("new-immune").checked = false;
         document.getElementById("new-super").checked = false;
+        document.getElementById("new-all-videos").checked = true;
+        document.getElementById("new-videos-checklist").style.display = "none";
         msg.className = "ok";
         msg.textContent = "Usuario creado correctamente.";
         loadData();
