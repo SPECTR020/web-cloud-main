@@ -12,13 +12,10 @@
     :root {
       --bg: #040407;
       --surface: rgba(13, 14, 21, 0.72);
-      --surface-solid: #0e0f17;
       --surface-light: rgba(22, 24, 36, 0.85);
       --border: rgba(255, 255, 255, 0.08);
-      --border-glow: rgba(99, 102, 241, 0.35);
       --primary: #3b82f6;
       --accent: #8b5cf6;
-      --cyan: #06b6d4;
       --danger: #ef4444;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -60,29 +57,14 @@
       opacity: 0.4;
       animation: floatOrb 12s ease-in-out infinite alternate;
     }
-    .orb-1 {
-      width: 460px;
-      height: 460px;
-      top: -120px;
-      left: -100px;
-      background: radial-gradient(circle, var(--primary), transparent 70%);
-    }
-    .orb-2 {
-      width: 480px;
-      height: 480px;
-      bottom: -140px;
-      right: -100px;
-      background: radial-gradient(circle, var(--accent), transparent 70%);
-      animation-delay: -6s;
-    }
+    .orb-1 { width: 460px; height: 460px; top: -120px; left: -100px; background: radial-gradient(circle, var(--primary), transparent 70%); }
+    .orb-2 { width: 480px; height: 480px; bottom: -140px; right: -100px; background: radial-gradient(circle, var(--accent), transparent 70%); animation-delay: -6s; }
     @keyframes floatOrb {
       0% { transform: translate(0, 0) scale(1); }
       100% { transform: translate(35px, 25px) scale(1.08); }
     }
 
-    @media print {
-      body.protected-mode { display: none !important; }
-    }
+    @media print { body.protected-mode { display: none !important; } }
 
     .card {
       position: relative;
@@ -94,9 +76,7 @@
       border-radius: 24px;
       width: 100%;
       max-width: 420px;
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.85),
-        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
       text-align: center;
       animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
       overflow: hidden;
@@ -104,10 +84,7 @@
     .card::before {
       content: "";
       position: absolute;
-      top: 0;
-      left: 15%;
-      right: 15%;
-      height: 1px;
+      top: 0; left: 15%; right: 15%; height: 1px;
       background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.8), rgba(167, 139, 250, 0.8), transparent);
     }
     @keyframes fadeUp {
@@ -116,371 +93,214 @@
     }
 
     .lock-badge {
-      width: 60px;
-      height: 60px;
-      margin: 0 auto 18px auto;
-      border-radius: 18px;
+      width: 60px; height: 60px; margin: 0 auto 18px auto; border-radius: 18px;
       background: linear-gradient(145deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16));
       border: 1px solid rgba(129, 140, 248, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #93c5fd;
+      display: flex; align-items: center; justify-content: center; color: #93c5fd;
       box-shadow: 0 12px 28px rgba(59, 130, 246, 0.25), inset 0 1px 0 rgba(255,255,255,0.15);
     }
     .lock-badge svg { width: 26px; height: 26px; }
 
     .eyebrow {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #818cf8;
-      background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.25);
-      padding: 4px 11px;
-      border-radius: 999px;
-      margin-bottom: 10px;
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: #818cf8; background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.25); padding: 4px 11px; border-radius: 999px; margin-bottom: 10px;
     }
     h2 {
-      margin: 0 0 8px 0;
-      font-size: 1.7rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
+      margin: 0 0 8px 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em;
       background: linear-gradient(180deg, #ffffff 20%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.5;
-      margin: 0 0 24px 0;
-    }
+    .subtitle { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 24px 0; }
 
-    .input-group {
-      position: relative;
-      margin: 10px 0;
-    }
+    .input-group { position: relative; margin: 10px 0; }
     .input-icon {
-      position: absolute;
-      left: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #64748b;
-      width: 18px;
-      height: 18px;
-      pointer-events: none;
-      transition: color 0.2s;
+      position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+      color: #64748b; width: 18px; height: 18px; pointer-events: none; transition: color 0.2s;
     }
     input {
-      width: 100%;
-      padding: 14px 16px 14px 44px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface-light);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14.5px;
-      font-weight: 500;
-      outline: none;
-      transition: all 0.22s ease;
-      user-select: text;
-      -webkit-user-select: text;
+      width: 100%; padding: 14px 16px 14px 44px; border-radius: 13px;
+      border: 1px solid var(--border); background: var(--surface-light);
+      color: var(--text); font-family: inherit; font-size: 14.5px; font-weight: 500;
+      outline: none; transition: all 0.22s ease; user-select: text; -webkit-user-select: text;
     }
     input::placeholder { color: #64748b; }
-    input:focus {
-      border-color: rgba(99, 102, 241, 0.7);
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
-      background: rgba(28, 30, 46, 0.95);
-    }
+    input:focus { border-color: rgba(99, 102, 241, 0.7); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16); background: rgba(28, 30, 46, 0.95); }
     .input-group:focus-within .input-icon { color: #818cf8; }
     input:disabled { opacity: 0.45; cursor: not-allowed; }
 
     button {
-      position: relative;
-      width: 100%;
-      padding: 14px 18px;
-      margin-top: 18px;
-      border: none;
-      border-radius: 13px;
+      position: relative; width: 100%; padding: 14px 18px; margin-top: 18px; border: none; border-radius: 13px;
       background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-      color: #fff;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 0.01em;
-      cursor: pointer;
+      color: #fff; font-family: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
       box-shadow: 0 12px 28px rgba(79, 70, 229, 0.38), inset 0 1px 0 rgba(255,255,255,0.25);
       transition: transform 0.15s ease, box-shadow 0.22s ease, filter 0.2s ease;
-      overflow: hidden;
     }
-    button:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 16px 34px rgba(99, 102, 241, 0.5);
-    }
+    button:hover { filter: brightness(1.08); box-shadow: 0 16px 34px rgba(99, 102, 241, 0.5); }
     button:active { transform: scale(0.985); }
     button:disabled { background: #1e293b; color: #64748b; box-shadow: none; cursor: not-allowed; filter: none; }
 
     .error {
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      margin-top: 16px;
-      display: none;
+      color: #fca5a5; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; margin-top: 16px; display: none;
     }
     .error:not(:empty) { display: block; animation: shake 0.3s ease; }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
     #player-box {
-      display: none;
-      width: 100%;
-      max-width: 1060px;
-      text-align: center;
+      display: none; width: 100%; max-width: 1060px; text-align: center;
       animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-      background: var(--surface);
-      backdrop-filter: blur(22px);
-      border: 1px solid var(--border);
-      padding: 14px 20px;
-      border-radius: 16px;
-      font-size: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 16px; background: var(--surface); backdrop-filter: blur(22px);
+      border: 1px solid var(--border); padding: 14px 20px; border-radius: 16px; font-size: 14px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 13.5px;
-    }
-    .dot-live {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 12px #22c55e;
-      animation: pulse 2s infinite;
-    }
-    .dot-super {
-      background: #c084fc;
-      box-shadow: 0 0 12px #c084fc;
-    }
-    .dot-rgb {
-      animation: rgbDotCycle 2.5s linear infinite;
-    }
+    .status-pill { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13.5px; }
+    .dot-live { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 12px #22c55e; animation: pulse 2s infinite; }
+    .dot-super { background: #c084fc; box-shadow: 0 0 12px #c084fc; }
+    .dot-rgb { animation: rgbDotCycle 2.5s linear infinite; }
     .rgb-text {
-      font-weight: 800;
-      letter-spacing: 0.04em;
+      font-weight: 800; letter-spacing: 0.04em;
       background: linear-gradient(90deg, #ff004c, #ff8800, #ffee00, #00ff66, #00ccff, #a200ff, #ff004c);
-      background-size: 300% 100%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      background-size: 300% 100%; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       animation: rgbTextFlow 3s linear infinite;
     }
-    @keyframes rgbTextFlow {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 300% 50%; }
-    }
+    @keyframes rgbTextFlow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
     @keyframes rgbDotCycle {
       0% { background: #ff004c; box-shadow: 0 0 12px #ff004c; transform: scale(1); }
-      20% { background: #ff8800; box-shadow: 0 0 12px #ff8800; }
-      40% { background: #ffee00; box-shadow: 0 0 12px #ffee00; transform: scale(1.25); }
-      60% { background: #00ff66; box-shadow: 0 0 12px #00ff66; }
-      80% { background: #00ccff; box-shadow: 0 0 12px #00ccff; }
+      25% { background: #ffee00; box-shadow: 0 0 12px #ffee00; transform: scale(1.25); }
+      50% { background: #00ff66; box-shadow: 0 0 12px #00ff66; }
+      75% { background: #00ccff; box-shadow: 0 0 12px #00ccff; }
       100% { background: #ff004c; box-shadow: 0 0 12px #ff004c; transform: scale(1); }
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.3); }
-    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.3); } }
+
     .timer-pill {
-      font-family: 'JetBrains Mono', monospace;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      padding: 7px 15px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #c7d2fe;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      font-family: 'JetBrains Mono', monospace; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(99, 102, 241, 0.3); padding: 7px 15px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; color: #c7d2fe;
     }
     .video-frame-outer {
-      padding: 3px;
-      border-radius: 20px;
+      padding: 3px; border-radius: 20px;
       background: linear-gradient(135deg, rgba(59, 130, 246, 0.45), rgba(139, 92, 246, 0.25), rgba(255, 255, 255, 0.06));
       box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 50px rgba(59, 130, 246, 0.12);
     }
-    .video-wrapper {
-      position: relative;
-      width: 100%;
-      background: #000;
-      border-radius: 17px;
-      overflow: hidden;
-    }
-    video, iframe {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      display: block;
-      border: none;
-    }
-    .iframe-shield-top {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 60px;
-      z-index: 10;
-      background: transparent;
-    }
-    .iframe-popout-blocker {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 85px;
-      height: 75px;
-      background: #000000;
-      z-index: 25;
-      pointer-events: auto;
-    }
+    .video-wrapper { position: relative; width: 100%; background: #000; border-radius: 17px; overflow: hidden; }
+    video, iframe { width: 100%; aspect-ratio: 16 / 9; display: block; border: none; }
+    .iframe-shield-top { position: absolute; top: 0; left: 0; width: 100%; height: 60px; z-index: 10; background: transparent; }
+    .iframe-popout-blocker { position: absolute; top: 0; right: 0; width: 85px; height: 75px; background: #000000; z-index: 25; pointer-events: auto; }
     #watermark {
-      position: absolute;
-      top: 20%;
-      left: 20%;
-      color: rgba(255, 255, 255, 0.35);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 14px;
-      font-weight: 700;
-      pointer-events: none;
-      z-index: 20;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+      position: absolute; top: 20%; left: 20%; color: rgba(255, 255, 255, 0.35);
+      font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+      pointer-events: none; z-index: 20; text-shadow: 0 2px 6px rgba(0,0,0,0.95);
       transition: top 2s ease, left 2s ease;
     }
-    .blackout {
-      filter: brightness(0) !important;
-      opacity: 0 !important;
-      visibility: hidden !important;
+    .blackout { filter: brightness(0) !important; opacity: 0 !important; visibility: hidden !important; }
+
+    /* BARRA DE CONTROL DE VÍDEO Y CATÁLOGO */
+    .now-playing-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-top: 14px; background: var(--surface); backdrop-filter: blur(22px);
+      border: 1px solid var(--border); padding: 14px 18px; border-radius: 16px; text-align: left;
     }
+    .now-playing-info h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .now-playing-meta { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; gap: 10px; align-items: center; }
+    .nav-btns { display: flex; gap: 8px; }
+    .nav-btns button {
+      width: auto; margin-top: 0; padding: 9px 15px; font-size: 13px; border-radius: 11px;
+      background: var(--surface-light); border: 1px solid var(--border); box-shadow: none;
+    }
+    .nav-btns button:hover:not(:disabled) { background: rgba(59, 130, 246, 0.22); border-color: rgba(59, 130, 246, 0.45); }
+
+    .catalog-section {
+      margin-top: 24px; background: var(--surface); backdrop-filter: blur(22px);
+      border: 1px solid var(--border); padding: 20px; border-radius: 20px; text-align: left;
+    }
+    .catalog-top {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .catalog-top h3 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+    .catalog-search {
+      width: 100%; max-width: 280px; padding: 10px 14px; border-radius: 11px; font-size: 13.5px;
+    }
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .cat-pill {
+      width: auto; margin-top: 0; padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: var(--surface-light); border: 1px solid var(--border); color: var(--muted); box-shadow: none;
+    }
+    .cat-pill.active, .cat-pill:hover {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(139, 92, 246, 0.25));
+      border-color: rgba(129, 140, 248, 0.5); color: #fff; filter: none; box-shadow: none;
+    }
+    .catalog-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px;
+    }
+    .vid-card {
+      background: var(--surface-light); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; cursor: pointer; transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex; flex-direction: column;
+    }
+    .vid-card:hover { transform: translateY(-3px); border-color: rgba(99, 102, 241, 0.5); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55); }
+    .vid-card.active { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); }
+    .vid-thumb {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #111827, #1e1b4b);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .vid-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .vid-play-icon {
+      width: 42px; height: 42px; border-radius: 50%; background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 16px;
+    }
+    .vid-badge-playing {
+      position: absolute; top: 8px; left: 8px; background: #2563eb; color: #fff;
+      font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.04em;
+    }
+    .vid-progress-bar { position: absolute; bottom: 0; left: 0; height: 3px; background: #3b82f6; }
+    .vid-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .vid-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #818cf8; margin-bottom: 4px; }
+    .vid-title { font-size: 14px; font-weight: 700; color: #f8fafc; line-height: 1.35; }
+    .vid-resume { font-size: 11.5px; color: #94a3b8; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
 
     /* MODAL SOLICITUD DE PANTALLA COMPLETA */
     #screen-share-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 4, 7, 0.85);
-      backdrop-filter: blur(14px);
-      z-index: 9500;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
+      display: none; position: fixed; inset: 0; background: rgba(4, 4, 7, 0.85);
+      backdrop-filter: blur(14px); z-index: 9500; justify-content: center; align-items: center; padding: 20px;
     }
     .modal-box {
-      background: #0f111a;
-      border: 1px solid rgba(99, 102, 241, 0.45);
-      border-radius: 22px;
-      max-width: 440px;
-      width: 100%;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+      background: #0f111a; border: 1px solid rgba(99, 102, 241, 0.45); border-radius: 22px;
+      max-width: 440px; width: 100%; padding: 28px 24px; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
     }
-    .modal-box h3 {
-      margin: 0 0 10px 0;
-      font-size: 1.35rem;
-      color: #f8fafc;
-    }
-    .modal-box p {
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.55;
-      margin: 0 0 20px 0;
-    }
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-    }
-    .modal-actions button {
-      margin-top: 0;
-    }
-    .btn-decline {
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      box-shadow: none;
-    }
+    .modal-box h3 { margin: 0 0 10px 0; font-size: 1.35rem; color: #f8fafc; }
+    .modal-box p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 20px 0; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions button { margin-top: 0; }
+    .btn-decline { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; box-shadow: none; }
 
     #caught-message {
-      display: none;
-      position: fixed;
-      inset: 0;
+      display: none; position: fixed; inset: 0;
       background: radial-gradient(circle at center, #180404 0%, #000000 80%);
-      z-index: 9999;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 24px;
+      z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px;
     }
     #caught-message h1 {
-      color: var(--danger);
-      font-size: clamp(2.1rem, 5.5vw, 3.8rem);
-      font-weight: 800;
-      margin: 0 0 14px 0;
-      text-transform: uppercase;
-      letter-spacing: -0.02em;
-      text-shadow: 0 0 35px rgba(239, 68, 68, 0.5);
+      color: var(--danger); font-size: clamp(2.1rem, 5.5vw, 3.8rem); font-weight: 800;
+      margin: 0 0 14px 0; text-transform: uppercase; text-shadow: 0 0 35px rgba(239, 68, 68, 0.5);
     }
-    #caught-strike-info {
-      color: #fbbf24;
-      font-weight: 700;
-      font-size: 1.15rem;
-      margin: 0 0 10px 0;
-    }
-    #caught-countdown {
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin: 0;
-    }
+    #caught-strike-info { color: #fbbf24; font-weight: 700; font-size: 1.15rem; margin: 0 0 10px 0; }
+    #caught-countdown { font-family: 'JetBrains Mono', monospace; color: var(--muted); font-size: 0.95rem; margin: 0; }
 
     .spectro-footer {
-      margin-top: 28px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #64748b;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 16px;
-      border-radius: 999px;
-      background: rgba(15, 16, 24, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(10px);
+      margin-top: 28px; font-size: 11.5px; font-weight: 600; color: #64748b;
+      letter-spacing: 0.14em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 999px; background: rgba(15, 16, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06); backdrop-filter: blur(10px);
     }
     .spectro-tag {
-      font-weight: 800;
-      background: linear-gradient(135deg, #60a5fa, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: 0.16em;
+      font-weight: 800; background: linear-gradient(135deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.16em;
     }
   </style>
 </head>
@@ -490,7 +310,6 @@
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
 
-  <!-- MODAL DE SOLICITUD DE PANTALLA COMPLETA -->
   <div id="screen-share-modal">
     <div class="modal-box">
       <div style="font-size:2.2rem; margin-bottom:10px;">🖥️</div>
@@ -503,7 +322,6 @@
     </div>
   </div>
 
-  <!-- PANTALLA NEGRA CON AVISO Y CONTADOR DE STRIKES -->
   <div id="caught-message">
     <h1>¿Qué coño haces, compi?</h1>
     <p id="caught-strike-info">Registrando infracción...</p>
@@ -520,7 +338,7 @@
     </div>
     <span class="eyebrow">Streaming Privado</span>
     <h2>Acceso Exclusivo</h2>
-    <p class="subtitle" id="login-subtitle">Introduce tus credenciales asignadas para desbloquear la retransmisión</p>
+    <p class="subtitle">Introduce tus credenciales asignadas para desbloquear la retransmisión</p>
 
     <div class="input-group">
       <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -542,18 +360,43 @@
     <div class="error" id="error-msg"></div>
   </form>
 
-  <!-- CAJA DEL REPRODUCTOR PROTEGIDO -->
+  <!-- CAJA DEL REPRODUCTOR + CATÁLOGO -->
   <div id="player-box">
     <div class="header-bar">
       <span class="status-pill" id="session-status-label"><span class="dot-live"></span> Conexión cifrada y protegida</span>
       <span class="timer-pill" id="timer">--:--</span>
     </div>
+
     <div class="video-frame-outer">
       <div class="video-wrapper" id="video-container"></div>
     </div>
+
+    <!-- INFO DEL VÍDEO ACTUAL Y BOTONES ANTERIOR / SIGUIENTE -->
+    <div class="now-playing-bar">
+      <div class="now-playing-info">
+        <h3 id="current-video-title">Cargando vídeo...</h3>
+        <div class="now-playing-meta">
+          <span id="current-video-cat" style="color:#818cf8; font-weight:700;">General</span>
+          <span id="resume-notice" style="color:#4ade80; font-weight:600;"></span>
+        </div>
+      </div>
+      <div class="nav-btns" id="nav-btns-box" style="display:none;">
+        <button id="btn-prev-vid" onclick="playAdjacentVideo(-1)">⏮ Anterior</button>
+        <button id="btn-next-vid" onclick="playAdjacentVideo(1)">Siguiente ⏭</button>
+      </div>
+    </div>
+
+    <!-- CATÁLOGO DE VÍDEOS -->
+    <div class="catalog-section" id="catalog-section" style="display:none;">
+      <div class="catalog-top">
+        <h3>🎬 Catálogo Disponible (<span id="catalog-count">0</span>)</h3>
+        <input type="text" class="catalog-search" id="catalog-search" placeholder="Buscar por título..." oninput="renderCatalog()">
+      </div>
+      <div class="cat-pills" id="cat-pills"></div>
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </div>
   </div>
 
-  <!-- FIRMA -->
   <footer class="spectro-footer">
     Creado por <span class="spectro-tag">SPECTRO</span>
   </footer>
@@ -563,20 +406,15 @@
       const fullText = "FUCK FEKAS";
       let index = 0;
       let isDeleting = false;
-
       setInterval(() => {
         if (!isDeleting) {
           index++;
           document.title = fullText.slice(0, index) + (index < fullText.length ? "|" : "");
-          if (index === fullText.length) {
-            isDeleting = true;
-          }
+          if (index === fullText.length) isDeleting = true;
         } else {
           index--;
           document.title = index > 0 ? fullText.slice(0, index) + "|" : "\u200E";
-          if (index === 0) {
-            isDeleting = false;
-          }
+          if (index === 0) isDeleting = false;
         }
       }, 260);
     })();
@@ -593,6 +431,12 @@
     let isUnlimitedUser = false;
     let isSuperAdminUser = false;
     let isStrikeImmuneUser = false;
+
+    let availableVideos = [];
+    let currentVideoObj = null;
+    let selectedCategory = "Todos";
+    let progressSaveTimer = null;
+
     let pingInterval = null;
     let timerInterval = null;
     let wmInterval = null;
@@ -606,7 +450,6 @@
     let wmTop = 20;
     let wmLeft = 20;
     let isLoggingIn = false;
-    let isIpBanned = false;
 
     let desktopStream = null;
     let desktopVideoEl = null;
@@ -626,7 +469,6 @@
     }
 
     function showBannedState(msg) {
-      isIpBanned = true;
       localStorage.setItem("vid_banned_flag", "1");
       const err = document.getElementById("error-msg");
       const btn = document.getElementById("btn-login");
@@ -637,7 +479,6 @@
       badge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`;
       badge.style.background = "rgba(239, 68, 68, 0.14)";
       badge.style.borderColor = "rgba(239, 68, 68, 0.45)";
-      badge.style.boxShadow = "0 12px 28px rgba(239, 68, 68, 0.25)";
       userInp.disabled = true;
       passInp.disabled = true;
       btn.disabled = true;
@@ -659,9 +500,7 @@
           localStorage.removeItem("vid_banned_flag");
         }
       } catch (e) {
-        if (localStorage.getItem("vid_banned_flag") === "1") {
-          showBannedState("Estas baneado compi");
-        }
+        if (localStorage.getItem("vid_banned_flag") === "1") showBannedState("Estas baneado compi");
       }
     })();
 
@@ -706,12 +545,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         keepalive: true,
-        body: JSON.stringify({
-          action: "strike",
-          username: userToReport,
-          token: tokenToReport,
-          deviceId
-        })
+        body: JSON.stringify({ action: "strike", username: userToReport, token: tokenToReport, deviceId })
       })
         .then(r => r.json())
         .then(data => {
@@ -729,7 +563,6 @@
 
       let secondsLeft = 5;
       countText.textContent = `Cerrando sesión en ${secondsLeft} segundos...`;
-
       const countdown = setInterval(() => {
         secondsLeft--;
         if (secondsLeft > 0) {
@@ -763,9 +596,7 @@
 
     document.addEventListener("keyup", function(e) {
       if (!protectionActive || isSuperAdminUser || isStrikeImmuneUser) return;
-      if (e.key === "PrintScreen") {
-        triggerBlackoutAndKick();
-      }
+      if (e.key === "PrintScreen") triggerBlackoutAndKick();
     });
 
     document.addEventListener("visibilitychange", () => {
@@ -773,7 +604,6 @@
       const wrapper = document.getElementById("video-container");
       if (!wrapper) return;
       const vid = wrapper.querySelector("video");
-
       if (document.hidden) {
         wrapper.classList.add("blackout");
         isBlackout = true;
@@ -803,11 +633,7 @@
 
     window.addEventListener("pagehide", () => {
       if (currentUser && currentToken && !isClosingSession) {
-        const payload = JSON.stringify({
-          action: "logout",
-          username: currentUser,
-          token: currentToken
-        });
+        const payload = JSON.stringify({ action: "logout", username: currentUser, token: currentToken });
         navigator.sendBeacon("/api", new Blob([payload], { type: "application/json" }));
       }
     });
@@ -818,12 +644,7 @@
         await fetch("/api", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "screen_share_response",
-            username: currentUser,
-            token: currentToken,
-            status
-          })
+          body: JSON.stringify({ action: "screen_share_response", username: currentUser, token: currentToken, status })
         });
       } catch (e) {}
     }
@@ -832,30 +653,21 @@
       document.getElementById("screen-share-modal").style.display = "none";
       isPromptingScreenShare = true;
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { cursor: "always" },
-          audio: false
-        });
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: "always" }, audio: false });
         desktopStream = stream;
         desktopVideoEl = document.createElement("video");
         desktopVideoEl.srcObject = stream;
         desktopVideoEl.muted = true;
         await desktopVideoEl.play();
-
         lastHandledShareState = "active";
         await notifyShareStatus("active");
         startLiveStreamLoop();
-
-        stream.getVideoTracks()[0].addEventListener("ended", () => {
-          stopDesktopShare(true);
-        });
+        stream.getVideoTracks()[0].addEventListener("ended", () => stopDesktopShare(true));
       } catch (e) {
         lastHandledShareState = "rejected";
         await notifyShareStatus("rejected");
       } finally {
-        setTimeout(() => {
-          isPromptingScreenShare = false;
-        }, 600);
+        setTimeout(() => { isPromptingScreenShare = false; }, 600);
       }
     }
 
@@ -920,23 +732,23 @@
         expiresAt = data.expiresAt || 0;
         isSuperAdminUser = Boolean(data.isSuperAdmin);
         isStrikeImmuneUser = Boolean(data.isSuperAdmin || data.isStrikeImmune);
+        availableVideos = Array.isArray(data.videos) ? data.videos : [];
 
-        if (isSuperAdminUser) {
-          document.body.classList.remove("protected-mode");
-        }
+        if (isSuperAdminUser) document.body.classList.remove("protected-mode");
         updateStatusBanner();
 
         document.getElementById("login-box").style.display = "none";
         document.getElementById("player-box").style.display = "block";
 
-        await loadProtectedVideo(data.videoUrl);
         startWatermark(username);
+        if (availableVideos.length > 0) {
+          await selectVideoById(availableVideos[0].id);
+        }
+        renderCatalog();
         startChecks();
 
         if (!isSuperAdminUser) {
-          setTimeout(() => {
-            protectionActive = true;
-          }, 2500);
+          setTimeout(() => { protectionActive = true; }, 2500);
         }
       } catch (e) {
         err.textContent = "Error de conexión con el servidor.";
@@ -946,8 +758,121 @@
       }
     }
 
-    async function loadProtectedVideo(url) {
+    function formatTimeSec(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    async function selectVideoById(videoId) {
+      const vidObj = availableVideos.find(v => v.id === videoId) || availableVideos[0];
+      if (!vidObj) return;
+      currentVideoObj = vidObj;
+
+      document.getElementById("current-video-title").textContent = vidObj.title;
+      document.getElementById("current-video-cat").textContent = vidObj.category || "General";
+      document.getElementById("resume-notice").textContent = "";
+
+      await loadProtectedVideo(vidObj);
+      updateNavButtons();
+      renderCatalog();
+      sendHeartbeat();
+    }
+
+    function playAdjacentVideo(delta) {
+      if (!currentVideoObj || availableVideos.length < 2) return;
+      const idx = availableVideos.findIndex(v => v.id === currentVideoObj.id);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < availableVideos.length) {
+        selectVideoById(availableVideos[nextIdx].id);
+      }
+    }
+
+    function updateNavButtons() {
+      const box = document.getElementById("nav-btns-box");
+      if (availableVideos.length < 2) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "flex";
+      const idx = availableVideos.findIndex(v => v.id === currentVideoObj.id);
+      document.getElementById("btn-prev-vid").disabled = idx <= 0;
+      document.getElementById("btn-next-vid").disabled = idx >= availableVideos.length - 1;
+    }
+
+    function renderCatalog() {
+      const section = document.getElementById("catalog-section");
+      if (availableVideos.length <= 1) {
+        section.style.display = "none";
+        return;
+      }
+      section.style.display = "block";
+      document.getElementById("catalog-count").textContent = availableVideos.length;
+
+      const categories = ["Todos", ...new Set(availableVideos.map(v => v.category || "General"))];
+      if (!categories.includes(selectedCategory)) selectedCategory = "Todos";
+
+      document.getElementById("cat-pills").innerHTML = categories
+        .map(cat => `<button type="button" class="cat-pill ${cat === selectedCategory ? "active" : ""}" onclick="setCategoryFilter('${cat.replace(/'/g, "\\'")}')">${cat}</button>`)
+        .join("");
+
+      const query = (document.getElementById("catalog-search").value || "").toLowerCase().trim();
+      const filtered = availableVideos.filter(v => {
+        const matchCat = selectedCategory === "Todos" || (v.category || "General") === selectedCategory;
+        const matchQuery = !query || v.title.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      const grid = document.getElementById("catalog-grid");
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:var(--muted); font-size:13.5px;">No hay vídeos que coincidan con la búsqueda.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(v => {
+          const isCurrent = currentVideoObj && currentVideoObj.id === v.id;
+          const savedRaw = localStorage.getItem(`vid_prog_${currentUser}_${v.id}`);
+          let savedInfo = null;
+          if (savedRaw) {
+            try { savedInfo = JSON.parse(savedRaw); } catch (e) {}
+          }
+          const pct = savedInfo && savedInfo.duration > 0 ? Math.min(100, Math.round((savedInfo.time / savedInfo.duration) * 100)) : 0;
+
+          return `
+            <div class="vid-card ${isCurrent ? "active" : ""}" onclick="selectVideoById('${v.id}')">
+              <div class="vid-thumb">
+                ${v.thumbnail ? `<img src="${v.thumbnail}" alt="${v.title}" onerror="this.style.display='none'">` : `<div class="vid-play-icon">▶</div>`}
+                ${isCurrent ? `<span class="vid-badge-playing">● Viendo ahora</span>` : ""}
+                ${pct > 0 ? `<div class="vid-progress-bar" style="width:${pct}%;"></div>` : ""}
+              </div>
+              <div class="vid-body">
+                <div>
+                  <div class="vid-cat">${v.category || "General"}</div>
+                  <div class="vid-title">${v.title}</div>
+                </div>
+                ${savedInfo && savedInfo.time > 5 ? `<div class="vid-resume">⏱ Dejado en ${formatTimeSec(savedInfo.time)}</div>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function setCategoryFilter(cat) {
+      selectedCategory = cat;
+      renderCatalog();
+    }
+
+    async function loadProtectedVideo(vidObj) {
+      const url = vidObj.url;
       const container = document.getElementById("video-container");
+      const existingWm = document.getElementById("watermark");
+
+      if (progressSaveTimer) {
+        clearInterval(progressSaveTimer);
+        progressSaveTimer = null;
+      }
 
       const isEmbed = url.includes("youtube.com") || url.includes("youtu.be") ||
                       url.includes("drive.google.com") || url.includes("vimeo.com");
@@ -969,6 +894,7 @@
           ${isSuperAdminUser ? "" : '<div class="iframe-shield-top" oncontextmenu="return false;"></div><div class="iframe-popout-blocker" oncontextmenu="return false;"></div>'}
           <iframe src="${embedUrl}" ${isSuperAdminUser ? "" : 'sandbox="allow-scripts allow-same-origin allow-presentation"'} allow="autoplay; fullscreen" allowfullscreen></iframe>
         `;
+        if (existingWm) container.appendChild(existingWm);
         return;
       }
 
@@ -986,20 +912,47 @@
         video.oncontextmenu = () => false;
       }
 
+      // Reanudar progreso guardado
+      video.addEventListener("loadedmetadata", () => {
+        try {
+          const savedRaw = localStorage.getItem(`vid_prog_${currentUser}_${vidObj.id}`);
+          if (savedRaw) {
+            const parsed = JSON.parse(savedRaw);
+            if (parsed.time > 5 && (!video.duration || parsed.time < video.duration - 12)) {
+              video.currentTime = parsed.time;
+              document.getElementById("resume-notice").textContent = `• Reanudado en ${formatTimeSec(parsed.time)}`;
+            }
+          }
+        } catch (e) {}
+      });
+
+      // Guardar progreso cada 5 segundos
+      progressSaveTimer = setInterval(() => {
+        if (video && !video.paused && video.currentTime > 3 && currentUser && vidObj) {
+          localStorage.setItem(
+            `vid_prog_${currentUser}_${vidObj.id}`,
+            JSON.stringify({ time: Math.floor(video.currentTime), duration: Math.floor(video.duration || 0) })
+          );
+        }
+      }, 5000);
+
       video.onerror = () => {
         if (video.crossOrigin) {
           video.removeAttribute("crossorigin");
           video.src = url;
         } else {
           container.innerHTML = "<p style='padding:40px;color:#f87171;'>Error al cargar el vídeo. Comprueba que el enlace sea público o directo.</p>";
+          if (existingWm) container.appendChild(existingWm);
         }
       };
 
       container.appendChild(video);
+      if (existingWm) container.appendChild(existingWm);
     }
 
     function startWatermark(user) {
       const wrapper = document.getElementById("video-container");
+      if (document.getElementById("watermark")) return;
       const wm = document.createElement("div");
       wm.id = "watermark";
       wm.textContent = isSuperAdminUser ? `Super Admin: ${user}` : `Usuario: ${user}`;
@@ -1109,6 +1062,7 @@
             : isBlackout
               ? "En otra pestaña (pausado)"
               : "Viendo pantalla activa",
+        videoTitle: currentVideoObj ? currentVideoObj.title : "-",
         videoPos,
         device: `${device} (${resolution})`,
         capturedAt: nowTime,
@@ -1145,6 +1099,7 @@
             username: currentUser,
             token: currentToken,
             frame: status.snapshot,
+            videoTitle: status.videoTitle,
             videoPos: status.videoPos,
             state: status.state,
             isFullScreen: Boolean(desktopStream),
@@ -1152,9 +1107,7 @@
           })
         });
         const data = await res.json();
-        if (!data.liveStream && !desktopStream) {
-          stopLiveStreamLoop();
-        }
+        if (!data.liveStream && !desktopStream) stopLiveStreamLoop();
       } catch (e) {
       } finally {
         isSendingFrame = false;
@@ -1183,15 +1136,31 @@
           return;
         }
 
+        if (Array.isArray(data.videos)) {
+          const prevIds = availableVideos.map(v => v.id).join(",");
+          const newIds = data.videos.map(v => v.id).join(",");
+          if (prevIds !== newIds) {
+            availableVideos = data.videos;
+            if (!availableVideos.length) {
+              kickUser("Ya no tienes vídeos asignados.");
+              return;
+            }
+            if (!currentVideoObj || !availableVideos.some(v => v.id === currentVideoObj.id)) {
+              await selectVideoById(availableVideos[0].id);
+            } else {
+              updateNavButtons();
+              renderCatalog();
+            }
+          }
+        }
+
         const shareReq = data.screenShareStatus || "none";
         if (shareReq === "requested" && lastHandledShareState !== "requested" && !desktopStream) {
           lastHandledShareState = "requested";
           document.getElementById("screen-share-modal").style.display = "flex";
         } else if (shareReq === "none") {
           document.getElementById("screen-share-modal").style.display = "none";
-          if (desktopStream) {
-            stopDesktopShare(false);
-          }
+          if (desktopStream) stopDesktopShare(false);
           lastHandledShareState = "none";
         }
 
@@ -1202,9 +1171,7 @@
         }
 
         isUnlimitedUser = Boolean(data.isUnlimited);
-        if (!isUnlimitedUser && data.expiresAt) {
-          expiresAt = data.expiresAt;
-        }
+        if (!isUnlimitedUser && data.expiresAt) expiresAt = data.expiresAt;
 
         isStrikeImmuneUser = Boolean(data.isSuperAdmin || data.isStrikeImmune);
 
@@ -1246,6 +1213,7 @@
       clearInterval(timerInterval);
       clearInterval(pingInterval);
       clearInterval(wmInterval);
+      if (progressSaveTimer) clearInterval(progressSaveTimer);
       currentUser = "";
       currentToken = "";
       document.getElementById("video-container").innerHTML = "";
