@@ -1,4 +1,3 @@
-// Memoria en caliente por instancia + Cache API para gastar 0 escrituras de KV en directo
 const memoryLiveFrames = (globalThis.__LIVE_FRAMES__ = globalThis.__LIVE_FRAMES__ || new Map());
 let memoryWatchUntil = 0;
 
@@ -10,10 +9,7 @@ async function setLiveFrame(username, data) {
     await cache.put(
       req,
       new Response(JSON.stringify(data), {
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "max-age=15"
-        }
+        headers: { "Content-Type": "application/json", "Cache-Control": "max-age=15" }
       })
     );
   } catch (e) {}
@@ -21,9 +17,7 @@ async function setLiveFrame(username, data) {
 
 async function getLiveFrame(username) {
   const mem = memoryLiveFrames.get(username);
-  if (mem && Date.now() - mem.updatedAt < 15000) {
-    return mem;
-  }
+  if (mem && Date.now() - mem.updatedAt < 15000) return mem;
   try {
     const cache = caches.default;
     const req = new Request(`https://live-internal.local/frame/${encodeURIComponent(username)}`);
@@ -47,9 +41,7 @@ async function setWatchWindow(seconds = 20) {
     const req = new Request("https://live-internal.local/watch-until");
     await cache.put(
       req,
-      new Response(String(until), {
-        headers: { "Cache-Control": `max-age=${seconds}` }
-      })
+      new Response(String(until), { headers: { "Cache-Control": `max-age=${seconds}` } })
     );
   } catch (e) {}
 }
@@ -69,6 +61,35 @@ async function isAdminWatching() {
     }
   } catch (e) {}
   return false;
+}
+
+async function getAllVideos(store) {
+  const list = await store.get("videos", { type: "json" });
+  if (Array.isArray(list) && list.length > 0) return list;
+
+  // Compatibilidad con la configuración antigua de un solo vídeo
+  const legacyConfig = await store.get("config", { type: "json" });
+  if (legacyConfig && legacyConfig.videoUrl) {
+    const migrated = [
+      {
+        id: "vid_default",
+        title: "Retransmisión Principal",
+        category: "General",
+        url: legacyConfig.videoUrl,
+        thumbnail: ""
+      }
+    ];
+    await store.put("videos", JSON.stringify(migrated));
+    return migrated;
+  }
+  return [];
+}
+
+function filterVideosForUser(allVideos, user) {
+  if (!user || user.isSuperAdmin || !Array.isArray(user.allowedVideos)) {
+    return allVideos;
+  }
+  return allVideos.filter(v => user.allowedVideos.includes(v.id));
 }
 
 export async function onRequestPost(context) {
@@ -107,7 +128,7 @@ export async function onRequestPost(context) {
         second: "2-digit"
       });
 
-    // Comprobación instantánea al cargar la web (IP + huella del dispositivo aunque use VPN)
+    // Comprobación inicial de baneo (IP + dispositivo)
     if (action === "check_ban") {
       const { deviceId } = body;
       const bannedIp = await store.get(`ban:${clientIp}`, { type: "json" });
@@ -204,9 +225,10 @@ export async function onRequestPost(context) {
         return Response.json({ error: "Esta cuenta ya está abierta en otro dispositivo." }, { status: 409 });
       }
 
-      const config = await store.get("config", { type: "json" });
-      if (!config || !config.videoUrl) {
-        return Response.json({ error: "Aún no hay ningún vídeo configurado." }, { status: 404 });
+      const allVideos = await getAllVideos(store);
+      const userVideos = filterVideosForUser(allVideos, user);
+      if (!userVideos.length) {
+        return Response.json({ error: "No tienes ningún vídeo disponible asignado." }, { status: 404 });
       }
 
       const token = crypto.randomUUID();
@@ -222,6 +244,7 @@ export async function onRequestPost(context) {
       user.screenShareStatus = "none";
       user.screenInfo = {
         state: isSuperAdmin ? "Super Admin (Sin restricciones)" : "Viendo pantalla activa",
+        videoTitle: userVideos[0].title,
         videoPos: "En sesión",
         device: "-",
         capturedAt: new Date().toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" })
@@ -232,7 +255,8 @@ export async function onRequestPost(context) {
         token,
         expiresAt: isUnlimited ? null : user.expiresAt,
         isUnlimited,
-        videoUrl: config.videoUrl,
+        videos: userVideos,
+        videoUrl: userVideos[0].url,
         strikes: user.strikes || 0,
         isSuperAdmin,
         isStrikeImmune
@@ -274,7 +298,8 @@ export async function onRequestPost(context) {
       }
 
       const now = Date.now();
-      if (now - (user.lastPing || 0) >= 40000 || user.lastIp !== clientIp) {
+      const titleChanged = screenInfo && user.screenInfo && screenInfo.videoTitle !== user.screenInfo.videoTitle;
+      if (now - (user.lastPing || 0) >= 35000 || user.lastIp !== clientIp || titleChanged) {
         user.activeToken = token;
         user.lastIp = clientIp;
         user.lastLocation = clientLocation;
@@ -283,6 +308,7 @@ export async function onRequestPost(context) {
         if (screenInfo) {
           user.screenInfo = {
             state: screenInfo.state,
+            videoTitle: screenInfo.videoTitle || "-",
             videoPos: screenInfo.videoPos,
             device: screenInfo.device,
             capturedAt: screenInfo.capturedAt
@@ -292,6 +318,8 @@ export async function onRequestPost(context) {
       }
 
       const watching = await isAdminWatching();
+      const allVideos = await getAllVideos(store);
+      const userVideos = filterVideosForUser(allVideos, user);
 
       return Response.json({
         valid: true,
@@ -300,7 +328,8 @@ export async function onRequestPost(context) {
         isUnlimited,
         expiresAt: isUnlimited ? null : user.expiresAt,
         liveStream: watching,
-        screenShareStatus: user.screenShareStatus || "none"
+        screenShareStatus: user.screenShareStatus || "none",
+        videos: userVideos
       });
     }
 
@@ -315,7 +344,7 @@ export async function onRequestPost(context) {
     }
 
     if (action === "live_frame") {
-      const { username, token, frame, videoPos, state, capturedAt, isFullScreen } = body;
+      const { username, token, frame, videoTitle, videoPos, state, capturedAt, isFullScreen } = body;
       const watching = await isAdminWatching();
       if (!watching && !isFullScreen) {
         return Response.json({ ok: true, liveStream: false });
@@ -324,6 +353,7 @@ export async function onRequestPost(context) {
       if (username && token && frame) {
         await setLiveFrame(username, {
           frame,
+          videoTitle: videoTitle || "-",
           videoPos: videoPos || "-",
           state: state || "En directo",
           isFullScreen: Boolean(isFullScreen),
@@ -335,7 +365,6 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true, liveStream: watching });
     }
 
-    // Registrar strike y aplicar BAN TRIPLE (Usuario + IP + Dispositivo) al 3er aviso
     if (action === "strike") {
       const { username, token, deviceId } = body;
       const strikeKey = `strikes:${clientIp}`;
@@ -434,9 +463,7 @@ export async function onRequestPost(context) {
     if (action === "admin_request_screen") {
       const { username, mode } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       user.screenShareStatus = mode === "requested" ? "requested" : "none";
       await store.put(`user:${username}`, JSON.stringify(user));
       return Response.json({ ok: true, screenShareStatus: user.screenShareStatus });
@@ -445,15 +472,12 @@ export async function onRequestPost(context) {
     if (action === "admin_live_poll") {
       const { usernames } = body;
       await setWatchWindow(20);
-
       const streams = {};
       if (Array.isArray(usernames)) {
         await Promise.all(
-          usernames.map(async (u) => {
+          usernames.map(async u => {
             const liveData = await getLiveFrame(u);
-            if (liveData) {
-              streams[u] = liveData;
-            }
+            if (liveData) streams[u] = liveData;
           })
         );
       }
@@ -462,11 +486,9 @@ export async function onRequestPost(context) {
 
     if (action === "admin_get") {
       await setWatchWindow(20);
-
-      const config = (await store.get("config", { type: "json" })) || { videoUrl: "" };
+      const videos = await getAllVideos(store);
       const listUsers = await store.list({ prefix: "user:" });
       const users = [];
-
       for (const item of listUsers.keys) {
         const u = await store.get(item.name, { type: "json" });
         if (u) users.push({ username: item.name.replace("user:", ""), ...u });
@@ -486,43 +508,90 @@ export async function onRequestPost(context) {
         if (s) strikes.push({ ip: item.name.replace("strikes:", ""), ...s });
       }
 
-      return Response.json({ videoUrl: config.videoUrl, users, bans, strikes });
+      return Response.json({ videos, users, bans, strikes });
     }
 
-    if (action === "admin_set_video") {
-      await store.put("config", JSON.stringify({ videoUrl: body.videoUrl }));
-      return Response.json({ ok: true });
+    if (action === "admin_add_video") {
+      const { title, category, url, thumbnail } = body;
+      if (!title || !url) {
+        return Response.json({ error: "Título y enlace del vídeo son obligatorios." }, { status: 400 });
+      }
+      const videos = await getAllVideos(store);
+      videos.push({
+        id: "vid_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        title: title.trim(),
+        category: (category || "General").trim(),
+        url: url.trim(),
+        thumbnail: (thumbnail || "").trim()
+      });
+      await store.put("videos", JSON.stringify(videos));
+      return Response.json({ ok: true, videos });
+    }
+
+    if (action === "admin_delete_video") {
+      const { id } = body;
+      const videos = await getAllVideos(store);
+      const updated = videos.filter(v => v.id !== id);
+      await store.put("videos", JSON.stringify(updated));
+      return Response.json({ ok: true, videos: updated });
+    }
+
+    if (action === "admin_move_video") {
+      const { id, direction } = body;
+      const videos = await getAllVideos(store);
+      const idx = videos.findIndex(v => v.id === id);
+      if (idx !== -1) {
+        const target = direction === "up" ? idx - 1 : idx + 1;
+        if (target >= 0 && target < videos.length) {
+          const temp = videos[idx];
+          videos[idx] = videos[target];
+          videos[target] = temp;
+          await store.put("videos", JSON.stringify(videos));
+        }
+      }
+      return Response.json({ ok: true, videos });
     }
 
     if (action === "admin_create_user") {
-      const { username, password, minutes, isSuperAdmin, isUnlimited, isStrikeImmune } = body;
+      const { username, password, minutes, isSuperAdmin, isUnlimited, isStrikeImmune, allowedVideos } = body;
       const unlimited = Boolean(isUnlimited);
-      await store.put(`user:${username}`, JSON.stringify({
-        password,
-        isSuperAdmin: Boolean(isSuperAdmin),
-        isStrikeImmune: Boolean(isStrikeImmune),
-        isUnlimited: unlimited,
-        isBanned: false,
-        screenShareStatus: "none",
-        strikes: 0,
-        expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
-        activeToken: null,
-        deviceId: null,
-        lastIp: null,
-        lastLocation: null,
-        lastSeen: null,
-        lastPing: 0,
-        screenInfo: null
-      }));
+      await store.put(
+        `user:${username}`,
+        JSON.stringify({
+          password,
+          isSuperAdmin: Boolean(isSuperAdmin),
+          isStrikeImmune: Boolean(isStrikeImmune),
+          isUnlimited: unlimited,
+          allowedVideos: Array.isArray(allowedVideos) ? allowedVideos : null,
+          isBanned: false,
+          screenShareStatus: "none",
+          strikes: 0,
+          expiresAt: unlimited ? null : Date.now() + minutes * 60 * 1000,
+          activeToken: null,
+          deviceId: null,
+          lastIp: null,
+          lastLocation: null,
+          lastSeen: null,
+          lastPing: 0,
+          screenInfo: null
+        })
+      );
+      return Response.json({ ok: true });
+    }
+
+    if (action === "admin_set_user_videos") {
+      const { username, allowedVideos } = body;
+      const user = await store.get(`user:${username}`, { type: "json" });
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
+      user.allowedVideos = Array.isArray(allowedVideos) ? allowedVideos : null;
+      await store.put(`user:${username}`, JSON.stringify(user));
       return Response.json({ ok: true });
     }
 
     if (action === "admin_toggle_unlimited") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       const nextUnlimited = !(user.isUnlimited || user.expiresAt === null);
       user.isUnlimited = nextUnlimited;
       user.expiresAt = nextUnlimited ? null : Date.now() + 60 * 60 * 1000;
@@ -533,9 +602,7 @@ export async function onRequestPost(context) {
     if (action === "admin_toggle_super") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       user.isSuperAdmin = !user.isSuperAdmin;
       await store.put(`user:${username}`, JSON.stringify(user));
       return Response.json({ ok: true, isSuperAdmin: user.isSuperAdmin });
@@ -544,9 +611,7 @@ export async function onRequestPost(context) {
     if (action === "admin_toggle_immune") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       user.isStrikeImmune = !user.isStrikeImmune;
       await store.put(`user:${username}`, JSON.stringify(user));
       return Response.json({ ok: true, isStrikeImmune: user.isStrikeImmune });
@@ -555,9 +620,7 @@ export async function onRequestPost(context) {
     if (action === "admin_ban_user") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       if (user.isSuperAdmin || user.isStrikeImmune) {
         return Response.json({ error: "No se puede banear a un usuario con MODO ANTI STRIKE o Super Admin." }, { status: 400 });
       }
@@ -585,10 +648,7 @@ export async function onRequestPost(context) {
         await store.delete(`strikes:${user.lastIp}`);
       }
       if (user.deviceId) {
-        await store.put(
-          `ban_dev:${user.deviceId}`,
-          JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow })
-        );
+        await store.put(`ban_dev:${user.deviceId}`, JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow }));
       }
       return Response.json({ ok: true });
     }
@@ -596,9 +656,7 @@ export async function onRequestPost(context) {
     if (action === "admin_add_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
       if (user.isSuperAdmin || user.isStrikeImmune) {
         return Response.json({ error: "Este usuario tiene el MODO ANTI STRIKE activado." }, { status: 400 });
       }
@@ -629,10 +687,7 @@ export async function onRequestPost(context) {
           await store.delete(`strikes:${user.lastIp}`);
         }
         if (user.deviceId) {
-          await store.put(
-            `ban_dev:${user.deviceId}`,
-            JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow })
-          );
+          await store.put(`ban_dev:${user.deviceId}`, JSON.stringify({ ip: user.lastIp || "-", username, bannedAt: formattedNow }));
         }
       } else if (user.lastIp) {
         await store.put(
@@ -654,20 +709,14 @@ export async function onRequestPost(context) {
     if (action === "admin_remove_strike") {
       const { username } = body;
       const user = await store.get(`user:${username}`, { type: "json" });
-      if (!user) {
-        return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
-      }
+      if (!user) return Response.json({ error: "Usuario no encontrado." }, { status: 404 });
 
       const nextStrikes = Math.max(0, (user.strikes || 0) - 1);
       user.strikes = nextStrikes;
       user.isBanned = false;
-      if (nextStrikes === 0) {
-        user.lastStrikeAt = null;
-      }
+      if (nextStrikes === 0) user.lastStrikeAt = null;
 
-      if (user.deviceId) {
-        await store.delete(`ban_dev:${user.deviceId}`);
-      }
+      if (user.deviceId) await store.delete(`ban_dev:${user.deviceId}`);
       if (user.lastIp) {
         await store.delete(`ban:${user.lastIp}`);
         if (nextStrikes === 0) {
@@ -697,9 +746,7 @@ export async function onRequestPost(context) {
         user.strikes = 0;
         user.isBanned = false;
         user.lastStrikeAt = null;
-        if (user.deviceId) {
-          await store.delete(`ban_dev:${user.deviceId}`);
-        }
+        if (user.deviceId) await store.delete(`ban_dev:${user.deviceId}`);
         if (user.lastIp) {
           await store.delete(`strikes:${user.lastIp}`);
           await store.delete(`ban:${user.lastIp}`);
@@ -717,18 +764,14 @@ export async function onRequestPost(context) {
 
     if (action === "admin_unban_ip") {
       const banData = await store.get(`ban:${body.ip}`, { type: "json" });
-      if (banData && banData.deviceId) {
-        await store.delete(`ban_dev:${banData.deviceId}`);
-      }
+      if (banData && banData.deviceId) await store.delete(`ban_dev:${banData.deviceId}`);
       if (banData && banData.username) {
         const user = await store.get(`user:${banData.username}`, { type: "json" });
         if (user) {
           user.strikes = 0;
           user.isBanned = false;
           user.lastStrikeAt = null;
-          if (user.deviceId) {
-            await store.delete(`ban_dev:${user.deviceId}`);
-          }
+          if (user.deviceId) await store.delete(`ban_dev:${user.deviceId}`);
           await store.put(`user:${banData.username}`, JSON.stringify(user));
         }
       }
